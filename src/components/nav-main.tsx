@@ -1,6 +1,7 @@
 "use client"
 
-import { Link } from "react-router-dom"
+import React from "react"
+import { Link, useLocation } from "react-router-dom"
 import { ChevronRight, type LucideIcon } from "lucide-react"
 
 import {
@@ -33,6 +34,20 @@ export function NavMain({
     }[]
   }[]
 }) {
+  const location = useLocation()
+  const [openMenu, setOpenMenu] = React.useState<string | null>(() => {
+    for (const item of items) {
+      if (item.items?.some((subItem) => location.pathname.startsWith(subItem.url))) {
+        return item.title
+      }
+    }
+    return null
+  })
+
+  const handleMenuToggle = (menuTitle: string) => {
+    setOpenMenu((prevMenu) => (prevMenu === menuTitle ? null : menuTitle))
+  }
+
   return (
     <SidebarGroup>
       <SidebarGroupLabel>Platform</SidebarGroupLabel>
@@ -41,8 +56,8 @@ export function NavMain({
           item.items ? (
             <Collapsible
               key={item.title}
-              asChild
-              defaultOpen={item.isActive}
+              open={openMenu === item.title}
+              onOpenChange={() => handleMenuToggle(item.title)}
               className="group/collapsible"
             >
               <SidebarMenuItem>
@@ -57,7 +72,10 @@ export function NavMain({
                   <SidebarMenuSub>
                     {item.items?.map((subItem) => (
                       <SidebarMenuSubItem key={subItem.title}>
-                        <SidebarMenuSubButton asChild>
+                        <SidebarMenuSubButton
+                          asChild
+                          isActive={location.pathname === subItem.url}
+                        >
                           <Link to={subItem.url}>
                             <span>{subItem.title}</span>
                           </Link>
@@ -69,8 +87,12 @@ export function NavMain({
               </SidebarMenuItem>
             </Collapsible>
           ) : (
-            <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton tooltip={item.title} asChild>
+            <SidebarMenuItem key={item.title} onClick={() => setOpenMenu(null)}>
+              <SidebarMenuButton
+                tooltip={item.title}
+                asChild
+                isActive={location.pathname === item.url}
+              >
                 <Link to={item.url}>
                   {item.icon && <item.icon />}
                   <span>{item.title}</span>
