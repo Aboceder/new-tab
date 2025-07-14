@@ -52,23 +52,9 @@ const data = {
       isActive: true,
     },
     {
-      title: "Cloudflare R2",
-      url: "/cloudflare-r2",
-      icon: Bot,
-      items: [
-        {
-          title: "Image",
-          url: "/cloudflare-r2/image",
-        },
-        {
-          title: "Music",
-          url: "/cloudflare-r2/music",
-        },
-        {
-          title: "Video",
-          url: "/cloudflare-r2/video",
-        },
-      ],
+      title: "Cloudflare",
+      url: "/cloudflare",
+      icon: GalleryVerticalEnd,
     },
     {
       title: "Documentation",
