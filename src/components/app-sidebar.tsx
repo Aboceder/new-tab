@@ -2,7 +2,6 @@ import * as React from "react"
 import {
   AudioWaveform,
   BookOpen,
-  Bot,
   Command,
   GalleryVerticalEnd,
   Settings2,
@@ -55,6 +54,11 @@ const data = {
       title: "Cloudflare",
       url: "/cloudflare",
       icon: GalleryVerticalEnd,
+    },
+    {
+      title: "Music Player",
+      url: "/music-player",
+      icon: AudioWaveform,
     },
     {
       title: "Documentation",

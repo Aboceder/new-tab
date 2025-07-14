@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Toaster, toast } from 'sonner';
-import { UploadCloud, Trash2, Copy, Music, Video, File as FileIcon, Image as ImageIcon, MoreVertical } from 'lucide-react';
+import { UploadCloud, Trash2, Copy, Music, Video, File as FileIcon, Image as ImageIcon } from 'lucide-react';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger, ContextMenuSeparator } from '@/components/ui/context-menu';
 import { cn } from '@/lib/utils';
 
