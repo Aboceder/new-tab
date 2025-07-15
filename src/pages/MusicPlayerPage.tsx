@@ -226,16 +226,12 @@ const MusicPlayerPage: React.FC = () => {
       <Toaster position="top-center" />
       <div className="absolute inset-0 flex flex-col bg-background">
         {/* Split View: Search/Playlist and Now Playing */}
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-[500px_1fr] xl:grid-cols-[550px_1fr] min-h-0">
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-[600px_1fr] xl:grid-cols-[650px_1fr] min-h-0">
             
             {/* Left Sidebar: Search & Playlist */}
             <div className="border-r bg-muted/5 flex flex-col overflow-hidden h-full">
               {/* Search Header */}
-              <div className="p-4 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 flex-shrink-0">
-                <h2 className="text-base font-semibold mb-3 flex items-center gap-2">
-                  <Music className="w-4 h-4" />
-                  搜索音乐
-                </h2>
+              <div className="p-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 flex-shrink-0">
                 <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
