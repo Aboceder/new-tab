@@ -1,0 +1,262 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { Search, ExternalLink, Bookmark, Pencil, Trash2 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu';
+import { BookmarkService } from '@/services/bookmarkService';
+import type { BookmarkFolder, BookmarkItem } from '@/types/chrome-bookmarks';
+import { cn } from '@/lib/utils';
+
+// 声明全局chrome变量
+declare const chrome: any;
+
+const BookmarksPage: React.FC = () => {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [folders, setFolders] = useState<BookmarkFolder[]>([]);
+  const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
+  const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
+  const [searchResults, setSearchResults] = useState<BookmarkItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSearching, setIsSearching] = useState(false);
+
+  // 加载文件夹
+  useEffect(() => {
+    const loadFolders = async () => {
+      try {
+        const allFolders = await BookmarkService.getAllFolders();
+        setFolders(allFolders);
+        // 默认选择第一个有书签的文件夹
+        const firstFolderWithBookmarks = allFolders.find(f => f.count > 0);
+        if (firstFolderWithBookmarks) {
+          setSelectedFolder(firstFolderWithBookmarks.id);
+        }
+      } catch (error) {
+        console.error('Failed to load folders:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    loadFolders();
+  }, []);
+
+  // 加载选中文件夹的书签
+  useEffect(() => {
+    if (selectedFolder && !searchQuery) {
+      loadBookmarksByFolder(selectedFolder);
+    }
+  }, [selectedFolder, searchQuery]);
+
+  const loadBookmarksByFolder = async (folderId: string) => {
+    setIsLoading(true);
+    try {
+      const folderBookmarks = await BookmarkService.getBookmarksByFolder(folderId);
+      setBookmarks(folderBookmarks);
+    } catch (error) {
+      console.error('Failed to load bookmarks:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 搜索处理
+  const handleSearch = useCallback(async (query: string) => {
+    setSearchQuery(query);
+    
+    if (!query.trim()) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    setIsSearching(true);
+    try {
+      const results = await BookmarkService.searchBookmarks(query);
+      setSearchResults(results);
+    } catch (error) {
+      console.error('Search failed:', error);
+    } finally {
+      setIsSearching(false);
+    }
+  }, []);
+
+  // Google搜索
+  const handleGoogleSearch = () => {
+    if (searchQuery.trim()) {
+      window.open(`https://www.google.com/search?q=${encodeURIComponent(searchQuery)}`, '_blank');
+    }
+  };
+
+  const displayBookmarks = searchQuery ? searchResults : bookmarks;
+
+  // 编辑书签
+  const handleEditBookmark = (bookmark: BookmarkItem) => {
+    // TODO: 实现编辑功能
+    console.log('Edit bookmark:', bookmark);
+  };
+
+  // 删除书签
+  const handleDeleteBookmark = async (bookmark: BookmarkItem) => {
+    if (typeof chrome !== 'undefined' && chrome.bookmarks) {
+      try {
+        await chrome.bookmarks.remove(bookmark.id);
+        // 刷新书签列表
+        if (selectedFolder) {
+          loadBookmarksByFolder(selectedFolder);
+        }
+      } catch (error) {
+        console.error('Failed to delete bookmark:', error);
+      }
+    }
+  };
+
+  return (
+    <div className="container mx-auto p-6 max-w-7xl">
+      {/* 搜索栏 */}
+      <div className="mb-8">
+        <div className="relative max-w-2xl mx-auto">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+          <Input
+            type="text"
+            placeholder="搜索书签或输入关键词..."
+            value={searchQuery}
+            onChange={(e) => handleSearch(e.target.value)}
+            className="pl-12 pr-12 h-12 text-base rounded-full border focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary/50 transition-all"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                handleGoogleSearch();
+              }
+            }}
+          />
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={handleGoogleSearch}
+            className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full hover:bg-transparent"
+          >
+            <img src="/google.svg" alt="Google" className="h-5 w-5" />
+          </Button>
+        </div>
+      </div>
+
+      {/* 文件夹标签 */}
+      {!searchQuery && (
+        <div className="mb-6">
+          <ScrollArea className="w-full whitespace-nowrap pb-2">
+            <div className="flex gap-2">
+              {folders.map((folder) => (
+                  <Badge
+                    key={folder.id}
+                    variant={selectedFolder === folder.id ? 'default' : 'outline'}
+                    className={cn(
+                      "cursor-pointer transition-all hover:scale-105",
+                      selectedFolder === folder.id && "shadow-md"
+                    )}
+                    onClick={() => setSelectedFolder(folder.id)}
+                  >
+                    {folder.title}
+                    <span className="ml-1 text-xs opacity-70">({folder.count})</span>
+                  </Badge>
+              ))}
+            </div>
+          </ScrollArea>
+        </div>
+      )}
+
+      {/* 书签网格 */}
+      {isLoading ? (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          {Array.from({ length: 10 }).map((_, i) => (
+            <Card key={i} className="p-4">
+              <Skeleton className="h-8 w-8 rounded mb-3" />
+              <Skeleton className="h-4 w-full mb-2" />
+              <Skeleton className="h-3 w-2/3" />
+            </Card>
+          ))}
+        </div>
+      ) : displayBookmarks.length > 0 ? (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          {displayBookmarks.map((bookmark) => (
+            <ContextMenu key={bookmark.id}>
+              <ContextMenuTrigger>
+                <Card
+                  className="group relative p-4 hover:shadow-lg transition-all hover:scale-105 cursor-pointer"
+                  onClick={() => window.open(bookmark.url, '_blank')}
+                >
+                  <div className="flex flex-col items-center text-center">
+                {bookmark.favicon ? (
+                  <>
+                    <img
+                      src={bookmark.favicon}
+                      alt=""
+                      className="h-8 w-8 mb-3 rounded"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                        e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                      }}
+                    />
+                    <Bookmark className="hidden h-8 w-8 mb-3 text-muted-foreground" />
+                  </>
+                ) : (
+                  <Bookmark className="h-8 w-8 mb-3 text-muted-foreground" />
+                )}
+                <h3 className="font-medium text-sm line-clamp-2 mb-1">
+                  {bookmark.title}
+                </h3>
+                <p className="text-xs text-muted-foreground line-clamp-1">
+                  {new URL(bookmark.url).hostname}
+                </p>
+                  </div>
+                  <ExternalLink className="absolute top-2 right-2 h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                </Card>
+              </ContextMenuTrigger>
+              <ContextMenuContent>
+                <ContextMenuItem
+                  onClick={() => handleEditBookmark(bookmark)}
+                  className="gap-2"
+                >
+                  <Pencil className="h-4 w-4" />
+                  编辑
+                </ContextMenuItem>
+                <ContextMenuItem
+                  onClick={() => handleDeleteBookmark(bookmark)}
+                  className="gap-2 text-destructive focus:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  删除
+                </ContextMenuItem>
+              </ContextMenuContent>
+            </ContextMenu>
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+          <Bookmark className="h-12 w-12 mb-4 opacity-50" />
+          <p className="text-lg font-medium">
+            {searchQuery ? '没有找到匹配的书签' : '该文件夹暂无书签'}
+          </p>
+          <p className="text-sm mt-2">
+            {searchQuery ? '试试其他关键词' : '选择其他文件夹查看'}
+          </p>
+        </div>
+      )}
+
+      {/* 搜索结果统计 */}
+      {searchQuery && !isSearching && (
+        <div className="mt-6 text-center text-sm text-muted-foreground">
+          找到 {searchResults.length} 个相关书签
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default BookmarksPage;

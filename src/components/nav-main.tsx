@@ -91,7 +91,7 @@ export function NavMain({
               <SidebarMenuButton
                 tooltip={item.title}
                 asChild
-                isActive={location.pathname === item.url}
+                isActive={location.pathname === item.url || (item.url === '/bookmarks' && location.pathname === '/')}
               >
                 <Link to={item.url}>
                   {item.icon && <item.icon />}

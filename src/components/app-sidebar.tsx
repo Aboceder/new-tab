@@ -2,10 +2,10 @@ import * as React from "react"
 import {
   AudioWaveform,
   BookOpen,
+  Bookmark,
   Command,
   GalleryVerticalEnd,
   Settings2,
-  SquareTerminal,
 } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
@@ -45,9 +45,9 @@ const data = {
   ],
   navMain: [
     {
-      title: "Dashboard",
-      url: "/dashboard",
-      icon: SquareTerminal,
+      title: "Bookmarks",
+      url: "/bookmarks",
+      icon: Bookmark,
       isActive: true,
     },
     {
