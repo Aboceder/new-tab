@@ -7,7 +7,7 @@ import {
 
 const Layout = () => {
   return (
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={false}>
       <AppSidebar />
       <SidebarInset>
         <main className="flex flex-1 flex-col h-full overflow-hidden">

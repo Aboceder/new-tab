@@ -75,6 +75,17 @@ const MusicPlayerPage: React.FC = () => {
   const audioRef = useRef<HTMLAudioElement>(null);
   const lyricsContainerRef = useRef<HTMLDivElement>(null);
 
+  // --- Lyrics Logic ---
+  const parseLRC = useCallback((lrcText: string) => {
+    return lrcText.split('\n').map(line => {
+      const match = line.match(/\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)/);
+      if (!match) return null;
+      const time = parseInt(match[1]) * 60 + parseInt(match[2]) + parseInt(match[3].padEnd(3, '0')) / 1000;
+      const text = match[4].trim();
+      return text ? { time, text } : null;
+    }).filter((line): line is { time: number; text: string } => line !== null);
+  }, []);
+
   // --- API Calls ---
   const handleSearch = useCallback(async () => {
     if (!searchTerm.trim()) return;
@@ -93,10 +104,11 @@ const MusicPlayerPage: React.FC = () => {
     handleSearch(); // Initial search on component mount
   }, []);
 
-  const playTrack = useCallback(async (index: number) => {
-    if (index < 0 || index >= playlist.length) return;
+  const playTrack = useCallback(async (index: number, tracks?: Track[]) => {
+    const trackList = tracks || playlist;
+    if (index < 0 || index >= trackList.length) return;
     
-    const track = playlist[index];
+    const track = trackList[index];
     setCurrentTrackIndex(index);
     setIsPlaying(false);
     setProgress(0);
@@ -122,7 +134,7 @@ const MusicPlayerPage: React.FC = () => {
     } else {
       toast.error("无法获取该歌曲的播放链接");
     }
-  }, [playlist]);
+  }, [playlist, parseLRC]);
 
   // --- Player Logic ---
   useEffect(() => {
@@ -195,17 +207,6 @@ const MusicPlayerPage: React.FC = () => {
     });
   };
 
-  // --- Lyrics Logic ---
-  const parseLRC = (lrcText: string) => {
-    return lrcText.split('\n').map(line => {
-      const match = line.match(/\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)/);
-      if (!match) return null;
-      const time = parseInt(match[1]) * 60 + parseInt(match[2]) + parseInt(match[3].padEnd(3, '0')) / 1000;
-      const text = match[4].trim();
-      return text ? { time, text } : null;
-    }).filter((line): line is { time: number; text: string } => line !== null);
-  };
-
   const activeLyricIndex = useMemo(() => {
     return currentTrackDetails.lyric?.findIndex((line, i) => {
       const nextLine = currentTrackDetails.lyric?.[i + 1];
@@ -275,7 +276,10 @@ const MusicPlayerPage: React.FC = () => {
                               "hover:bg-secondary/80",
                               isCurrentTrack && "bg-secondary"
                             )}
-                            onClick={() => { setPlaylist(searchResults); playTrack(index); }}
+                            onClick={() => { 
+                              setPlaylist(searchResults); 
+                              playTrack(index, searchResults); 
+                            }}
                           >
                             {/* Track Number / Play Icon */}
                             <div className="w-8 h-8 flex items-center justify-center text-sm text-muted-foreground">
