@@ -6,7 +6,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Slider } from '@/components/ui/slider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
 import { 
   Search, 
   Play, 
@@ -21,8 +20,7 @@ import {
   Shuffle,
   Repeat,
   Repeat1,
-  MoreHorizontal,
-  ChevronDown
+  MoreHorizontal
 } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -38,22 +36,11 @@ interface Track {
   source: string;
 }
 
-interface TrackDetails {
-  url: string;
-}
-
-interface TrackPic {
-  url: string;
-}
-
-interface TrackLyric {
-  lyric: string;
-}
 
 const MusicPlayerPage: React.FC = () => {
   // --- State Management ---
   const [searchTerm, setSearchTerm] = useState('邓紫棋');
-  const [source, setSource] = useState('netease');
+  const [source] = useState('netease');
   const [searchResults, setSearchResults] = useState<Track[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -69,7 +56,6 @@ const MusicPlayerPage: React.FC = () => {
   // Play mode state - loop (list loop), single (repeat one), shuffle (random)
   const [playMode, setPlayMode] = useState<'loop' | 'single' | 'shuffle'>('loop');
   const [likedTracks, setLikedTracks] = useState<Set<string>>(new Set());
-  const [showLyrics, setShowLyrics] = useState(true);
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const lyricsContainerRef = useRef<HTMLDivElement>(null);

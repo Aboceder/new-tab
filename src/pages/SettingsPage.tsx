@@ -65,10 +65,6 @@ const SettingsPage: React.FC = () => {
     toast.success('主题色已更新');
   };
 
-  // 重置为默认主题
-  const resetTheme = () => {
-    applyThemeColorFromCSS('rgb(20, 20, 20)');
-  };
 
   // 从 localStorage 恢复主题设置
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout';
 import HomePage from './pages/HomePage';
 import DashboardPage from './pages/DashboardPage';
@@ -20,6 +20,8 @@ function App() {
           <Route path="music-player" element={<MusicPlayerPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
+        {/* 处理所有未匹配的路径 */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>
   );
