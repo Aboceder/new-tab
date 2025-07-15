@@ -66,9 +66,8 @@ const MusicPlayerPage: React.FC = () => {
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.8);
 
-  // New states for enhanced features
-  const [repeatMode, setRepeatMode] = useState<'off' | 'all' | 'one'>('off');
-  const [shuffleMode, setShuffleMode] = useState(false);
+  // Play mode state - loop (list loop), single (repeat one), shuffle (random)
+  const [playMode, setPlayMode] = useState<'loop' | 'single' | 'shuffle'>('loop');
   const [likedTracks, setLikedTracks] = useState<Set<string>>(new Set());
   const [showLyrics, setShowLyrics] = useState(true);
 
@@ -152,20 +151,22 @@ const MusicPlayerPage: React.FC = () => {
   const handlePlayPause = () => setIsPlaying(!isPlaying);
   
   const handleNext = () => {
-    if (shuffleMode) {
+    if (playMode === 'shuffle') {
       const nextIndex = Math.floor(Math.random() * playlist.length);
       playTrack(nextIndex);
     } else {
-      playTrack((currentTrackIndex + 1) % playlist.length);
+      const nextIndex = (currentTrackIndex + 1) % playlist.length;
+      playTrack(nextIndex);
     }
   };
   
   const handlePrev = () => {
-    if (shuffleMode) {
+    if (playMode === 'shuffle') {
       const prevIndex = Math.floor(Math.random() * playlist.length);
       playTrack(prevIndex);
     } else {
-      playTrack((currentTrackIndex - 1 + playlist.length) % playlist.length);
+      const prevIndex = (currentTrackIndex - 1 + playlist.length) % playlist.length;
+      playTrack(prevIndex);
     }
   };
 
@@ -185,11 +186,19 @@ const MusicPlayerPage: React.FC = () => {
     }
   };
 
-  // Handle repeat mode cycling
-  const handleRepeatToggle = () => {
-    const modes: ('off' | 'all' | 'one')[] = ['off', 'all', 'one'];
-    const currentIndex = modes.indexOf(repeatMode);
-    setRepeatMode(modes[(currentIndex + 1) % modes.length]);
+  // Handle play mode cycling
+  const handlePlayModeToggle = () => {
+    const modes: ('loop' | 'single' | 'shuffle')[] = ['loop', 'single', 'shuffle'];
+    const currentIndex = modes.indexOf(playMode);
+    const nextMode = modes[(currentIndex + 1) % modes.length];
+    setPlayMode(nextMode);
+    // Show toast notification for play mode change
+    const modeNames = {
+      'loop': '循环播放',
+      'single': '单曲循环',
+      'shuffle': '随机播放'
+    };
+    toast.info(`切换到${modeNames[nextMode]}模式`);
   };
 
   // Handle track like/unlike
@@ -261,7 +270,7 @@ const MusicPlayerPage: React.FC = () => {
                   ) : searchResults.length > 0 ? (
                     <div className="space-y-1">
                       {searchResults.map((track, index) => {
-                        const isCurrentTrack = currentTrackIndex === index && playlist === searchResults;
+                        const isCurrentTrack = currentTrack && currentTrack.id === track.id;
                         const isLiked = likedTracks.has(track.id);
                         
                         return (
@@ -459,17 +468,6 @@ const MusicPlayerPage: React.FC = () => {
                       <Button 
                         variant="ghost" 
                         size="icon"
-                        className="w-8 h-8"
-                        onClick={() => setShuffleMode(!shuffleMode)}
-                      >
-                        <Shuffle className={cn(
-                          "w-4 h-4",
-                          shuffleMode && "text-primary"
-                        )} />
-                      </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="icon"
                         onClick={handlePrev} 
                         disabled={playlist.length === 0}
                       >
@@ -495,11 +493,12 @@ const MusicPlayerPage: React.FC = () => {
                         variant="ghost" 
                         size="icon"
                         className="w-8 h-8"
-                        onClick={handleRepeatToggle}
+                        onClick={handlePlayModeToggle}
+                        title={playMode === 'loop' ? '循环播放' : playMode === 'single' ? '单曲循环' : '随机播放'}
                       >
-                        {repeatMode === 'off' && <Repeat className="w-4 h-4" />}
-                        {repeatMode === 'all' && <Repeat className="w-4 h-4 text-primary" />}
-                        {repeatMode === 'one' && <Repeat1 className="w-4 h-4 text-primary" />}
+                        {playMode === 'loop' && <Repeat className="w-4 h-4 text-primary" />}
+                        {playMode === 'single' && <Repeat1 className="w-4 h-4 text-primary" />}
+                        {playMode === 'shuffle' && <Shuffle className="w-4 h-4 text-primary" />}
                       </Button>
                     </div>
                     
@@ -560,9 +559,11 @@ const MusicPlayerPage: React.FC = () => {
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onEnded={() => {
-          if (repeatMode === 'one') {
+          if (playMode === 'single') {
             audioRef.current?.play();
-          } else if (repeatMode === 'all' || currentTrackIndex < playlist.length - 1) {
+          } else if (playMode === 'loop') {
+            handleNext();
+          } else if (playMode === 'shuffle') {
             handleNext();
           }
         }}
