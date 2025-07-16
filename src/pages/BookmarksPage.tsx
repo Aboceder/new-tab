@@ -135,64 +135,75 @@ const BookmarksPage: React.FC = () => {
   };
 
   return (
-    <div className="container mx-auto p-6 max-w-7xl">
-      {/* 搜索栏 */}
-      <div className="mb-8">
-        <div className="relative max-w-2xl mx-auto">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <Input
-            type="text"
-            placeholder="搜索书签或输入关键词..."
-            value={searchQuery}
-            onChange={(e) => handleSearch(e.target.value)}
-            className="pl-12 pr-12 h-12 text-base rounded-full border focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary/50 transition-all"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                handleGoogleSearch();
-              }
-            }}
-          />
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={handleGoogleSearch}
-            className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full hover:bg-transparent"
-          >
-            <img src="/google.svg" alt="Google" className="h-5 w-5" />
-          </Button>
+    <div className="h-screen flex flex-col">
+      {/* 固定的顶部区域 */}
+      <div className="flex-shrink-0 bg-background sticky top-0 z-20">
+        <div className="container mx-auto px-6 pt-6 max-w-7xl">
+          {/* 搜索栏 */}
+          <div className="mb-6">
+            <div className="relative max-w-2xl mx-auto">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <Input
+                type="text"
+                placeholder="搜索书签或输入关键词..."
+                value={searchQuery}
+                onChange={(e) => handleSearch(e.target.value)}
+                className="pl-12 pr-12 h-12 text-base rounded-full border focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary/50 transition-all"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    handleGoogleSearch();
+                  }
+                }}
+              />
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={handleGoogleSearch}
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full hover:bg-transparent"
+              >
+                <img src="/google.svg" alt="Google" className="h-5 w-5" />
+              </Button>
+            </div>
+          </div>
+
+          {/* 文件夹标签 */}
+          {!searchQuery && (
+            <div className="pb-4">
+              <div 
+                ref={tagContainerRef}
+                className="overflow-x-auto overflow-y-hidden scrollbar-hide"
+              >
+                <div className="flex gap-2">
+                  {folders.map((folder, index) => (
+                      <Badge
+                        key={folder.id}
+                        variant={selectedFolder === folder.id ? 'default' : 'outline'}
+                        className={cn(
+                          "cursor-pointer transition-all hover:scale-105 flex-shrink-0 py-1.5 px-3",
+                          selectedFolder === folder.id && "shadow-md",
+                          index === 0 && "ml-1",
+                          index === folders.length - 1 && "mr-1"
+                        )}
+                        onClick={() => setSelectedFolder(folder.id)}
+                      >
+                        {folder.title}
+                      </Badge>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* 文件夹标签 */}
-      {!searchQuery && (
-        <div className="mb-6">
-          <div 
-            ref={tagContainerRef}
-            className="overflow-x-auto overflow-y-hidden scrollbar-hide py-2"
-          >
-            <div className="flex gap-2">
-              {folders.map((folder, index) => (
-                  <Badge
-                    key={folder.id}
-                    variant={selectedFolder === folder.id ? 'default' : 'outline'}
-                    className={cn(
-                      "cursor-pointer transition-all hover:scale-105 flex-shrink-0 py-1.5 px-3",
-                      selectedFolder === folder.id && "shadow-md",
-                      index === 0 && "ml-1",
-                      index === folders.length - 1 && "mr-1"
-                    )}
-                    onClick={() => setSelectedFolder(folder.id)}
-                  >
-                    {folder.title}
-                  </Badge>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 书签网格 */}
-      {isLoading ? (
+      {/* 可滚动的内容区域 */}
+      <div className="flex-1 overflow-y-auto relative">
+        {/* 顶部渐变遮罩 */}
+        <div className="sticky top-0 h-6 bg-gradient-to-b from-background to-transparent pointer-events-none z-10" />
+        
+        <div className="container mx-auto px-6 pb-6 max-w-7xl">
+          {/* 书签网格 */}
+          {isLoading ? (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {Array.from({ length: 10 }).map((_, i) => (
             <Card key={i} className="h-32 p-4">
@@ -273,12 +284,14 @@ const BookmarksPage: React.FC = () => {
         </div>
       )}
 
-      {/* 搜索结果统计 */}
-      {searchQuery && !isSearching && (
-        <div className="mt-6 text-center text-sm text-muted-foreground">
-          找到 {searchResults.length} 个相关书签
+          {/* 搜索结果统计 */}
+          {searchQuery && !isSearching && (
+            <div className="mt-6 text-center text-sm text-muted-foreground">
+              找到 {searchResults.length} 个相关书签
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 };
