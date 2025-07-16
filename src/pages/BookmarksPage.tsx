@@ -175,45 +175,49 @@ const BookmarksPage: React.FC = () => {
       {isLoading ? (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {Array.from({ length: 10 }).map((_, i) => (
-            <Card key={i} className="p-4">
-              <Skeleton className="h-8 w-8 rounded mb-3" />
+            <Card key={i} className="h-32 p-4">
+              <Skeleton className="h-8 w-8 rounded mb-3 mx-auto" />
               <Skeleton className="h-4 w-full mb-2" />
-              <Skeleton className="h-3 w-2/3" />
+              <Skeleton className="h-3 w-2/3 mx-auto" />
             </Card>
           ))}
         </div>
       ) : displayBookmarks.length > 0 ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
           {displayBookmarks.map((bookmark) => (
             <ContextMenu key={bookmark.id}>
               <ContextMenuTrigger>
                 <Card
-                  className="group relative p-4 hover:shadow-lg transition-all hover:scale-105 cursor-pointer"
+                  className="group relative h-32 p-4 hover:shadow-lg transition-all hover:scale-105 cursor-pointer hover:z-10"
                   onClick={() => window.open(bookmark.url, '_blank')}
                 >
-                  <div className="flex flex-col items-center text-center">
-                {bookmark.favicon ? (
-                  <>
-                    <img
-                      src={bookmark.favicon}
-                      alt=""
-                      className="h-8 w-8 mb-3 rounded"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                        e.currentTarget.nextElementSibling?.classList.remove('hidden');
-                      }}
-                    />
-                    <Bookmark className="hidden h-8 w-8 mb-3 text-muted-foreground" />
-                  </>
-                ) : (
-                  <Bookmark className="h-8 w-8 mb-3 text-muted-foreground" />
-                )}
-                <h3 className="font-medium text-sm line-clamp-2 mb-1">
-                  {bookmark.title}
-                </h3>
-                <p className="text-xs text-muted-foreground line-clamp-1">
-                  {new URL(bookmark.url).hostname}
-                </p>
+                  <div className="h-full flex flex-col items-center justify-center text-center">
+                    <div className="flex-shrink-0">
+                      {bookmark.favicon ? (
+                        <>
+                          <img
+                            src={bookmark.favicon}
+                            alt=""
+                            className="h-8 w-8 rounded mx-auto"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                              e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                            }}
+                          />
+                          <Bookmark className="hidden h-8 w-8 text-muted-foreground mx-auto" />
+                        </>
+                      ) : (
+                        <Bookmark className="h-8 w-8 text-muted-foreground mx-auto" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-h-0 mt-2 flex flex-col justify-center">
+                      <h3 className="font-medium text-sm line-clamp-2 leading-tight mb-1">
+                        {bookmark.title}
+                      </h3>
+                      <p className="text-xs text-muted-foreground line-clamp-1">
+                        {new URL(bookmark.url).hostname}
+                      </p>
+                    </div>
                   </div>
                   <ExternalLink className="absolute top-2 right-2 h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </Card>
