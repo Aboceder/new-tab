@@ -170,14 +170,16 @@ const BookmarksPage: React.FC = () => {
             ref={tagContainerRef}
             className="overflow-x-auto overflow-y-hidden scrollbar-hide py-2"
           >
-            <div className="flex gap-2 px-2">
-              {folders.map((folder) => (
+            <div className="flex gap-2">
+              {folders.map((folder, index) => (
                   <Badge
                     key={folder.id}
                     variant={selectedFolder === folder.id ? 'default' : 'outline'}
                     className={cn(
                       "cursor-pointer transition-all hover:scale-105 flex-shrink-0 py-1.5 px-3",
-                      selectedFolder === folder.id && "shadow-md"
+                      selectedFolder === folder.id && "shadow-md",
+                      index === 0 && "ml-1",
+                      index === folders.length - 1 && "mr-1"
                     )}
                     onClick={() => setSelectedFolder(folder.id)}
                   >
