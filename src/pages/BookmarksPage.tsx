@@ -14,6 +14,9 @@ import {
 import { BookmarkService } from '@/services/bookmarkService';
 import type { BookmarkFolder, BookmarkItem } from '@/types/chrome-bookmarks';
 import { cn } from '@/lib/utils';
+import Favicon from '@/components/Favicon';
+import FaviconService from '@/services/faviconService';
+import { toast } from 'sonner';
 
 // 声明全局chrome变量
 declare const chrome: any;
@@ -47,6 +50,7 @@ const BookmarksPage: React.FC = () => {
     };
     loadFolders();
   }, []);
+
 
   // 加载选中文件夹的书签
   useEffect(() => {
@@ -124,9 +128,38 @@ const BookmarksPage: React.FC = () => {
     if (typeof chrome !== 'undefined' && chrome.bookmarks) {
       try {
         await chrome.bookmarks.remove(bookmark.id);
-        // 刷新书签列表
+        // 删除对应的favicon缓存
+        FaviconService.removeCacheForUrl(bookmark.url);
+        
+        // 检查当前文件夹是否还有书签
         if (selectedFolder) {
-          loadBookmarksByFolder(selectedFolder);
+          const folderBookmarks = await BookmarkService.getBookmarksByFolder(selectedFolder);
+          
+          // 如果文件夹已经空了，删除该文件夹
+          if (folderBookmarks.length === 0) {
+            try {
+              await chrome.bookmarks.remove(selectedFolder);
+              // 重新加载文件夹列表
+              const allFolders = await BookmarkService.getAllFolders();
+              setFolders(allFolders);
+              
+              // 选择第一个有书签的文件夹
+              const firstFolderWithBookmarks = allFolders.find(f => f.count > 0);
+              if (firstFolderWithBookmarks) {
+                setSelectedFolder(firstFolderWithBookmarks.id);
+              } else {
+                setSelectedFolder(null);
+                setBookmarks([]);
+              }
+              
+              toast.success('空文件夹已自动删除');
+            } catch (folderError) {
+              console.error('Failed to delete empty folder:', folderError);
+            }
+          } else {
+            // 如果文件夹还有书签，只刷新当前文件夹
+            setBookmarks(folderBookmarks);
+          }
         }
       } catch (error) {
         console.error('Failed to delete bookmark:', error);
@@ -221,22 +254,11 @@ const BookmarksPage: React.FC = () => {
                 >
                   <div className="h-full flex flex-col items-center justify-center text-center">
                     <div className="flex-shrink-0">
-                      {bookmark.favicon ? (
-                        <>
-                          <img
-                            src={bookmark.favicon}
-                            alt=""
-                            className="h-8 w-8 rounded mx-auto"
-                            onError={(e) => {
-                              e.currentTarget.style.display = 'none';
-                              e.currentTarget.nextElementSibling?.classList.remove('hidden');
-                            }}
-                          />
-                          <Bookmark className="hidden h-8 w-8 text-muted-foreground mx-auto" />
-                        </>
-                      ) : (
-                        <Bookmark className="h-8 w-8 text-muted-foreground mx-auto" />
-                      )}
+                      <Favicon 
+                        url={bookmark.url} 
+                        className="h-8 w-8 mx-auto" 
+                        fallbackClassName="h-8 w-8 text-muted-foreground mx-auto" 
+                      />
                     </div>
                     <div className="flex-1 min-h-0 mt-2 flex flex-col justify-center">
                       <h3 className="font-medium text-sm line-clamp-2 leading-tight mb-1">

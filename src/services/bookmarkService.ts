@@ -135,6 +135,32 @@ export class BookmarkService {
     return results;
   }
 
+  // 获取所有书签项（仅URL）
+  static async getAllBookmarkItems(): Promise<BookmarkItem[]> {
+    const allBookmarks = await this.getAllBookmarks();
+    const bookmarkItems: BookmarkItem[] = [];
+    
+    const extractAllBookmarks = (nodes: ChromeBookmark[]) => {
+      nodes.forEach(node => {
+        if (node.url) {
+          bookmarkItems.push({
+            id: node.id,
+            title: node.title,
+            url: node.url,
+            parentId: node.parentId || '',
+            favicon: this.getFaviconUrl(node.url)
+          });
+        }
+        if (node.children) {
+          extractAllBookmarks(node.children);
+        }
+      });
+    };
+    
+    extractAllBookmarks(allBookmarks);
+    return bookmarkItems;
+  }
+
   // 开发环境的模拟数据
   private static getMockBookmarks(): ChromeBookmark[] {
     return [{
