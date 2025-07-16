@@ -25,8 +25,8 @@ export class BookmarkService {
     const extractFolders = (nodes: ChromeBookmark[]) => {
       nodes.forEach(node => {
         if (!node.url && node.children && node.children.length > 0) {
-          // 跳过根节点
-          if (node.id !== '0') {
+          // 跳过根节点和书签栏
+          if (node.id !== '0' && node.title !== 'Bookmarks Bar' && node.title !== '书签栏') {
             folders.push({
               id: node.id,
               title: node.title || 'Untitled Folder',

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Search, Bookmark, Pencil, Trash2 } from 'lucide-react';
+import { Search, Bookmark, Pencil, Trash2, Heart } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -16,6 +16,7 @@ import type { BookmarkFolder, BookmarkItem } from '@/types/chrome-bookmarks';
 import { cn } from '@/lib/utils';
 import Favicon from '@/components/Favicon';
 import FaviconService from '@/services/faviconService';
+import { FavoriteService } from '@/services/favoriteService';
 import { toast } from 'sonner';
 
 // 声明全局chrome变量
@@ -37,11 +38,8 @@ const BookmarksPage: React.FC = () => {
       try {
         const allFolders = await BookmarkService.getAllFolders();
         setFolders(allFolders);
-        // 默认选择第一个有书签的文件夹
-        const firstFolderWithBookmarks = allFolders.find(f => f.count > 0);
-        if (firstFolderWithBookmarks) {
-          setSelectedFolder(firstFolderWithBookmarks.id);
-        }
+        // 默认选择收藏（红心），selectedFolder 为 null 表示选中收藏
+        setSelectedFolder(null);
       } catch (error) {
         console.error('Failed to load folders:', error);
       } finally {
@@ -52,9 +50,12 @@ const BookmarksPage: React.FC = () => {
   }, []);
 
 
-  // 加载选中文件夹的书签
+  // 加载选中文件夹的书签或收藏的书签
   useEffect(() => {
-    if (selectedFolder && !searchQuery) {
+    if (!selectedFolder && !searchQuery) {
+      // 显示收藏的书签
+      loadFavoriteBookmarks();
+    } else if (selectedFolder && !searchQuery) {
       loadBookmarksByFolder(selectedFolder);
     }
   }, [selectedFolder, searchQuery]);
@@ -66,6 +67,27 @@ const BookmarksPage: React.FC = () => {
       setBookmarks(folderBookmarks);
     } catch (error) {
       console.error('Failed to load bookmarks:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 加载收藏的书签
+  const loadFavoriteBookmarks = async () => {
+    setIsLoading(true);
+    try {
+      const favoriteIds = FavoriteService.getFavorites();
+      if (favoriteIds.size === 0) {
+        setBookmarks([]);
+      } else {
+        const allBookmarks = await BookmarkService.getAllBookmarkItems();
+        const favoriteBookmarks = allBookmarks.filter(bookmark => 
+          favoriteIds.has(bookmark.id)
+        );
+        setBookmarks(favoriteBookmarks);
+      }
+    } catch (error) {
+      console.error('Failed to load favorite bookmarks:', error);
     } finally {
       setIsLoading(false);
     }
@@ -206,6 +228,18 @@ const BookmarksPage: React.FC = () => {
                 ref={tagContainerRef}
                 className="overflow-x-auto overflow-y-hidden scrollbar-hide">
                 <div className="flex gap-2">
+                  {/* 喜欢标签 */}
+                  <div
+                    className={cn(
+                      "cursor-pointer flex-shrink-0 py-1.5 px-3 rounded-md border transition-all",
+                      !selectedFolder ? "bg-primary text-primary-foreground shadow-md" : "hover:bg-accent"
+                    )}
+                    onClick={() => setSelectedFolder(null)}
+                  >
+                    <Heart className="h-4 w-4" />
+                  </div>
+                  
+                  {/* 文件夹标签 */}
                   {folders.map((folder) => (
                       <Badge
                         key={folder.id}
@@ -273,6 +307,21 @@ const BookmarksPage: React.FC = () => {
               </ContextMenuTrigger>
               <ContextMenuContent>
                 <ContextMenuItem
+                  onClick={async () => {
+                    const isFavorited = FavoriteService.toggleFavorite(bookmark.id);
+                    toast.success(isFavorited ? '已添加到收藏' : '已取消收藏');
+                    
+                    // 如果在收藏视图中，需要刷新列表
+                    if (!selectedFolder) {
+                      await loadFavoriteBookmarks();
+                    }
+                  }}
+                  className="gap-2"
+                >
+                  <Heart className="h-4 w-4" />
+                  喜欢
+                </ContextMenuItem>
+                <ContextMenuItem
                   onClick={() => handleEditBookmark(bookmark)}
                   className="gap-2"
                 >
@@ -294,10 +343,10 @@ const BookmarksPage: React.FC = () => {
         <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
           <Bookmark className="h-12 w-12 mb-4 opacity-50" />
           <p className="text-lg font-medium">
-            {searchQuery ? '没有找到匹配的书签' : '该文件夹暂无书签'}
+            {searchQuery ? '没有找到匹配的书签' : (!selectedFolder ? '暂无收藏的书签' : '该文件夹暂无书签')}
           </p>
           <p className="text-sm mt-2">
-            {searchQuery ? '试试其他关键词' : '选择其他文件夹查看'}
+            {searchQuery ? '试试其他关键词' : (!selectedFolder ? '右键点击书签选择"喜欢"来添加收藏' : '选择其他文件夹查看')}
           </p>
         </div>
       )}
