@@ -18,6 +18,7 @@ import Favicon from '@/components/Favicon';
 import FaviconService from '@/services/faviconService';
 import { FavoriteService } from '@/services/favoriteService';
 import { toast } from 'sonner';
+import EditBookmarkDialog from '@/components/EditBookmarkDialog';
 
 // 声明全局chrome变量
 declare const chrome: any;
@@ -30,6 +31,8 @@ const BookmarksPage: React.FC = () => {
   const [searchResults, setSearchResults] = useState<BookmarkItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSearching, setIsSearching] = useState(false);
+  const [editingBookmark, setEditingBookmark] = useState<BookmarkItem | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const tagContainerRef = React.useRef<HTMLDivElement>(null);
 
   // 加载文件夹
@@ -141,8 +144,50 @@ const BookmarksPage: React.FC = () => {
 
   // 编辑书签
   const handleEditBookmark = (bookmark: BookmarkItem) => {
-    // TODO: 实现编辑功能
-    console.log('Edit bookmark:', bookmark);
+    setEditingBookmark(bookmark);
+    setIsEditDialogOpen(true);
+  };
+
+  // 保存编辑的书签
+  const handleSaveBookmark = async (updatedBookmark: BookmarkItem) => {
+    if (typeof chrome !== 'undefined' && chrome.bookmarks) {
+      try {
+        await chrome.bookmarks.update(updatedBookmark.id, {
+          title: updatedBookmark.title,
+          url: updatedBookmark.url
+        });
+        
+        // 更新本地状态
+        if (searchQuery) {
+          setSearchResults(results => 
+            results.map(b => b.id === updatedBookmark.id ? updatedBookmark : b)
+          );
+        } else {
+          setBookmarks(bookmarks => 
+            bookmarks.map(b => b.id === updatedBookmark.id ? updatedBookmark : b)
+          );
+        }
+        
+        toast.success('书签已更新', {
+          duration: 1500,
+          style: {
+            background: 'hsl(var(--background))',
+            color: '#22c55e',
+            border: '1px solid hsl(var(--border))',
+          },
+        });
+      } catch (error) {
+        console.error('Failed to update bookmark:', error);
+        toast.error('更新书签失败', {
+          duration: 1500,
+          style: {
+            background: 'hsl(var(--background))',
+            color: '#ef4444',
+            border: '1px solid hsl(var(--border))',
+          },
+        });
+      }
+    }
   };
 
   // 删除书签
@@ -174,7 +219,14 @@ const BookmarksPage: React.FC = () => {
                 setBookmarks([]);
               }
               
-              toast.success('空文件夹已自动删除');
+              toast.success('空文件夹已自动删除', {
+                duration: 1500,
+                style: {
+                  background: 'hsl(var(--background))',
+                  color: '#22c55e',
+                  border: '1px solid hsl(var(--border))',
+                },
+              });
             } catch (folderError) {
               console.error('Failed to delete empty folder:', folderError);
             }
@@ -183,8 +235,25 @@ const BookmarksPage: React.FC = () => {
             setBookmarks(folderBookmarks);
           }
         }
+        
+        toast.success('书签已删除', {
+          duration: 1500,
+          style: {
+            background: 'hsl(var(--background))',
+            color: '#22c55e',
+            border: '1px solid hsl(var(--border))',
+          },
+        });
       } catch (error) {
         console.error('Failed to delete bookmark:', error);
+        toast.error('删除书签失败', {
+          duration: 1500,
+          style: {
+            background: 'hsl(var(--background))',
+            color: '#ef4444',
+            border: '1px solid hsl(var(--border))',
+          },
+        });
       }
     }
   };
@@ -284,7 +353,13 @@ const BookmarksPage: React.FC = () => {
               <ContextMenuTrigger>
                 <Card
                   className="group relative h-32 p-4 hover:shadow-lg transition-all hover:scale-105 cursor-pointer hover:z-10"
-                  onClick={() => window.open(bookmark.url, '_blank')}
+                  onClick={() => {
+                    if (typeof chrome !== 'undefined' && chrome.tabs) {
+                      chrome.tabs.create({ url: bookmark.url });
+                    } else {
+                      window.open(bookmark.url, '_blank');
+                    }
+                  }}
                 >
                   <div className="h-full flex flex-col items-center justify-center text-center">
                     <div className="flex-shrink-0">
@@ -309,7 +384,14 @@ const BookmarksPage: React.FC = () => {
                 <ContextMenuItem
                   onClick={async () => {
                     const isFavorited = FavoriteService.toggleFavorite(bookmark.id);
-                    toast.success(isFavorited ? '已添加到收藏' : '已取消收藏');
+                    toast.success(isFavorited ? '已添加到收藏' : '已取消收藏', {
+                      duration: 1500,
+                      style: {
+                        background: 'hsl(var(--background))',
+                        color: '#22c55e',
+                        border: '1px solid hsl(var(--border))',
+                      },
+                    });
                     
                     // 如果在收藏视图中，需要刷新列表
                     if (!selectedFolder) {
@@ -318,8 +400,13 @@ const BookmarksPage: React.FC = () => {
                   }}
                   className="gap-2"
                 >
-                  <Heart className="h-4 w-4" />
-                  喜欢
+                  <Heart 
+                    className={cn(
+                      "h-4 w-4",
+                      FavoriteService.isFavorite(bookmark.id) && "fill-current text-red-500"
+                    )} 
+                  />
+                  {FavoriteService.isFavorite(bookmark.id) ? '取消喜欢' : '喜欢'}
                 </ContextMenuItem>
                 <ContextMenuItem
                   onClick={() => handleEditBookmark(bookmark)}
@@ -359,6 +446,14 @@ const BookmarksPage: React.FC = () => {
           )}
         </div>
       </div>
+      
+      {/* 编辑书签对话框 */}
+      <EditBookmarkDialog
+        bookmark={editingBookmark}
+        open={isEditDialogOpen}
+        onOpenChange={setIsEditDialogOpen}
+        onSave={handleSaveBookmark}
+      />
     </div>
   );
 };

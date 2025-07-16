@@ -4,6 +4,7 @@ import {
   SidebarInset,
   SidebarProvider,
 } from "./ui/sidebar";
+import { Toaster } from 'sonner';
 
 const Layout = () => {
   return (
@@ -14,6 +15,7 @@ const Layout = () => {
           <Outlet />
         </main>
       </SidebarInset>
+      <Toaster position="top-right" />
     </SidebarProvider>
   );
 };
