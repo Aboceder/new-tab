@@ -86,8 +86,8 @@ const SettingsPage: React.FC = () => {
     setCacheStats(stats);
   };
 
-  // 清理未使用的图标缓存
-  const handleCleanupCache = async () => {
+  // 重新加载图标并清理未使用的缓存
+  const handleReloadAndCleanupCache = async () => {
     setIsCleaningCache(true);
     try {
       // 获取所有书签URL
@@ -97,13 +97,16 @@ const SettingsPage: React.FC = () => {
       // 清理未引用的缓存
       await FaviconService.cleanupUnreferencedCache(allUrls);
 
+      // 预加载所有书签的图标（强制重新获取）
+      await FaviconService.preloadFavicons(allUrls, true);
+
       // 更新缓存统计信息
       updateCacheStats();
 
-      toast.success('已清理未使用的图标缓存');
+      toast.success('已重新加载图标并清理未使用的缓存');
     } catch (error) {
-      console.error('Failed to cleanup favicon cache:', error);
-      toast.error('清理图标缓存失败');
+      console.error('Failed to reload favicons and cleanup cache:', error);
+      toast.error('重新加载图标失败');
     } finally {
       setIsCleaningCache(false);
     }
@@ -235,14 +238,14 @@ const SettingsPage: React.FC = () => {
               className="w-full" 
               variant="outline"
               disabled={isCleaningCache}
-              onClick={handleCleanupCache}
+              onClick={handleReloadAndCleanupCache}
             >
               <Trash2 className="w-4 h-4 mr-2" />
-              {isCleaningCache ? '正在清理...' : '清理未使用的图标缓存'}
+              {isCleaningCache ? '正在处理...' : '重新加载图标并清理未使用的缓存'}
             </Button>
             
             <p className="text-xs text-muted-foreground text-center">
-              仅清理不再被任何书签引用的图标缓存
+              重新获取所有书签的图标，并清理不再被引用的缓存
             </p>
           </CardContent>
         </Card>

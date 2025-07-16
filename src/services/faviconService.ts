@@ -8,7 +8,6 @@ class FaviconService {
   private static CACHE_KEY = 'favicon_cache';
   private static LOADING_QUEUE = new Map<string, Promise<string | undefined>>();
   private static MAX_CONCURRENT_REQUESTS = 5;
-  private static currentRequests = 0;
 
   // 获取缓存
   private static getCache(): Map<string, FaviconCache> {
@@ -91,54 +90,40 @@ class FaviconService {
     return `data:image/svg+xml;base64,${btoa(svg)}`;
   }
 
-  // 尝试多个favicon服务
+  // 尝试获取favicon
   private static async tryFaviconServices(domain: string): Promise<string | undefined> {
-    const services = [
-      `https://www.google.com/s2/favicons?sz=64&domain=${domain}`,
-      `https://icons.duckduckgo.com/ip3/${domain}.ico`,
-      `https://${domain}/favicon.ico`,
-    ];
-
-    for (const service of services) {
-      try {
-        // 等待队列空闲
-        while (this.currentRequests >= this.MAX_CONCURRENT_REQUESTS) {
-          await new Promise(resolve => setTimeout(resolve, 100));
+    try {
+      // 使用自定义的 favicon 服务
+      const fullUrl = `https://${domain}`;
+      const apiUrl = `https://favicon-server.aboceder.workers.dev/api?url=${encodeURIComponent(fullUrl)}`;
+      
+      const response = await fetch(apiUrl);
+      if (response.ok) {
+        const blob = await response.blob();
+        // 检查是否是有效的图片
+        if (blob.size > 0 && blob.type.startsWith('image/')) {
+          return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              const result = reader.result as string;
+              // 检查是否是有效的 base64 图片
+              if (result && result.startsWith('data:')) {
+                resolve(result);
+              } else {
+                reject(new Error('Invalid image data'));
+              }
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
         }
-        
-        this.currentRequests++;
-        
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 3000);
-        
-        const response = await Promise.race([
-          fetch(service, { 
-            mode: 'cors',
-            signal: controller.signal
-          }),
-          new Promise<Response>((_, reject) => 
-            setTimeout(() => reject(new Error('Timeout')), 3000)
-          )
-        ]);
-        
-        clearTimeout(timeoutId);
-
-        this.currentRequests--;
-
-        if (response.ok) {
-          const blob = await response.blob();
-          if (blob.size > 0) {
-            return new Promise((resolve) => {
-              const reader = new FileReader();
-              reader.onloadend = () => resolve(reader.result as string);
-              reader.readAsDataURL(blob);
-            });
-          }
-        }
-      } catch (error) {
-        this.currentRequests--;
-        // 继续尝试下一个服务
+      } else if (response.status === 404) {
+        console.debug(`Favicon not found for ${domain}`);
+      } else {
+        console.debug(`Failed to fetch favicon for ${domain}: ${response.status}`);
       }
+    } catch (error) {
+      console.debug(`Error fetching favicon for ${domain}:`, error);
     }
     
     return undefined;
@@ -202,7 +187,34 @@ class FaviconService {
   }
 
   // 预加载favicon
-  public static async preloadFavicons(urls: string[]) {
+  public static async preloadFavicons(urls: string[], forceReload: boolean = false) {
+    // 如果需要强制重新加载，先清除相关缓存
+    if (forceReload) {
+      const cache = this.getCache();
+      const domains = new Set<string>();
+      
+      // 收集所有需要重新加载的域名
+      urls.forEach(url => {
+        const domain = this.getDomain(url);
+        if (domain) {
+          domains.add(domain);
+        }
+      });
+      
+      // 从缓存中删除这些域名
+      let modified = false;
+      domains.forEach(domain => {
+        if (cache.has(domain)) {
+          cache.delete(domain);
+          modified = true;
+        }
+      });
+      
+      if (modified) {
+        this.saveCache(cache);
+      }
+    }
+    
     // 批量预加载，但限制并发数
     const chunks = [];
     for (let i = 0; i < urls.length; i += this.MAX_CONCURRENT_REQUESTS) {
