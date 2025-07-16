@@ -132,4 +132,14 @@
   .animate-spin-slow {
     animation: spin-slow 20s linear infinite;
   }
+  
+  /* 隐藏滚动条但保持滚动功能 */
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  
+  .scrollbar-hide {
+    -ms-overflow-style: none;  /* IE和Edge */
+    scrollbar-width: none;  /* Firefox */
+  }
 }

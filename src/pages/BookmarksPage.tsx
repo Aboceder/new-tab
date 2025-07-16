@@ -4,7 +4,6 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   ContextMenu,
@@ -27,6 +26,7 @@ const BookmarksPage: React.FC = () => {
   const [searchResults, setSearchResults] = useState<BookmarkItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSearching, setIsSearching] = useState(false);
+  const tagContainerRef = React.useRef<HTMLDivElement>(null);
 
   // 加载文件夹
   useEffect(() => {
@@ -97,6 +97,22 @@ const BookmarksPage: React.FC = () => {
 
   const displayBookmarks = searchQuery ? searchResults : bookmarks;
 
+  // 处理标签栏横向滚动
+  React.useEffect(() => {
+    const container = tagContainerRef.current;
+    if (!container) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      if (e.deltaY !== 0) {
+        e.preventDefault();
+        container.scrollLeft += e.deltaY;
+      }
+    };
+
+    container.addEventListener('wheel', handleWheel, { passive: false });
+    return () => container.removeEventListener('wheel', handleWheel);
+  }, []);
+
   // 编辑书签
   const handleEditBookmark = (bookmark: BookmarkItem) => {
     // TODO: 实现编辑功能
@@ -150,24 +166,26 @@ const BookmarksPage: React.FC = () => {
       {/* 文件夹标签 */}
       {!searchQuery && (
         <div className="mb-6">
-          <ScrollArea className="w-full whitespace-nowrap pb-2">
-            <div className="flex gap-2">
+          <div 
+            ref={tagContainerRef}
+            className="overflow-x-auto overflow-y-hidden scrollbar-hide py-2"
+          >
+            <div className="flex gap-2 px-2">
               {folders.map((folder) => (
                   <Badge
                     key={folder.id}
                     variant={selectedFolder === folder.id ? 'default' : 'outline'}
                     className={cn(
-                      "cursor-pointer transition-all hover:scale-105",
+                      "cursor-pointer transition-all hover:scale-105 flex-shrink-0 py-1.5 px-3",
                       selectedFolder === folder.id && "shadow-md"
                     )}
                     onClick={() => setSelectedFolder(folder.id)}
                   >
                     {folder.title}
-                    <span className="ml-1 text-xs opacity-70">({folder.count})</span>
                   </Badge>
               ))}
             </div>
-          </ScrollArea>
+          </div>
         </div>
       )}
 
