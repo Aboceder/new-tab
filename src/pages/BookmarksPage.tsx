@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Search, ExternalLink, Bookmark, Pencil, Trash2 } from 'lucide-react';
+import { Search, Bookmark, Pencil, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -171,18 +171,15 @@ const BookmarksPage: React.FC = () => {
             <div className="pb-4">
               <div 
                 ref={tagContainerRef}
-                className="overflow-x-auto overflow-y-hidden scrollbar-hide"
-              >
+                className="overflow-x-auto overflow-y-hidden scrollbar-hide">
                 <div className="flex gap-2">
-                  {folders.map((folder, index) => (
+                  {folders.map((folder) => (
                       <Badge
                         key={folder.id}
                         variant={selectedFolder === folder.id ? 'default' : 'outline'}
                         className={cn(
-                          "cursor-pointer transition-all hover:scale-105 flex-shrink-0 py-1.5 px-3",
-                          selectedFolder === folder.id && "shadow-md",
-                          index === 0 && "ml-1",
-                          index === folders.length - 1 && "mr-1"
+                          "cursor-pointer flex-shrink-0 py-1.5 px-3",
+                          selectedFolder === folder.id && "shadow-md"
                         )}
                         onClick={() => setSelectedFolder(folder.id)}
                       >
@@ -197,7 +194,7 @@ const BookmarksPage: React.FC = () => {
       </div>
 
       {/* 可滚动的内容区域 */}
-      <div className="flex-1 overflow-y-auto relative">
+      <div className="flex-1 overflow-y-auto relative scrollbar-hide">
         {/* 顶部渐变遮罩 */}
         <div className="sticky top-0 h-6 bg-gradient-to-b from-background to-transparent pointer-events-none z-10" />
         
@@ -250,7 +247,6 @@ const BookmarksPage: React.FC = () => {
                       </p>
                     </div>
                   </div>
-                  <ExternalLink className="absolute top-2 right-2 h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </Card>
               </ContextMenuTrigger>
               <ContextMenuContent>
