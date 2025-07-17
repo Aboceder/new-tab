@@ -1,24 +1,17 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Search, Bookmark, Pencil, Trash2, Heart } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Search, Bookmark } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuTrigger,
-} from '@/components/ui/context-menu';
 import { BookmarkService } from '@/services/bookmarkService';
 import type { BookmarkFolder, BookmarkItem } from '@/types/chrome-bookmarks';
 import { cn } from '@/lib/utils';
-import Favicon from '@/components/Favicon';
 import FaviconService from '@/services/faviconService';
 import { FavoriteService } from '@/services/favoriteService';
 import { toast } from 'sonner';
 import EditBookmarkDialog from '@/components/EditBookmarkDialog';
+import BookmarkCard from '@/components/BookmarkCard';
+import { Heart } from 'lucide-react';
 
 // 声明全局chrome变量
 declare const chrome: any;
@@ -34,6 +27,27 @@ const BookmarksPage: React.FC = () => {
   const [editingBookmark, setEditingBookmark] = useState<BookmarkItem | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const tagContainerRef = React.useRef<HTMLDivElement>(null);
+
+  // 加载收藏的书签
+  const loadFavoriteBookmarks = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const favoriteIds = FavoriteService.getFavorites();
+      if (favoriteIds.size === 0) {
+        setBookmarks([]);
+      } else {
+        const allBookmarks = await BookmarkService.getAllBookmarkItems();
+        const favoriteBookmarks = allBookmarks.filter(bookmark => 
+          favoriteIds.has(bookmark.id)
+        );
+        setBookmarks(favoriteBookmarks);
+      }
+    } catch (error) {
+      console.error('Failed to load favorite bookmarks:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   // 加载文件夹
   useEffect(() => {
@@ -61,7 +75,7 @@ const BookmarksPage: React.FC = () => {
     } else if (selectedFolder && !searchQuery) {
       loadBookmarksByFolder(selectedFolder);
     }
-  }, [selectedFolder, searchQuery]);
+  }, [selectedFolder, searchQuery, loadFavoriteBookmarks]);
 
   const loadBookmarksByFolder = async (folderId: string) => {
     setIsLoading(true);
@@ -70,27 +84,6 @@ const BookmarksPage: React.FC = () => {
       setBookmarks(folderBookmarks);
     } catch (error) {
       console.error('Failed to load bookmarks:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // 加载收藏的书签
-  const loadFavoriteBookmarks = async () => {
-    setIsLoading(true);
-    try {
-      const favoriteIds = FavoriteService.getFavorites();
-      if (favoriteIds.size === 0) {
-        setBookmarks([]);
-      } else {
-        const allBookmarks = await BookmarkService.getAllBookmarkItems();
-        const favoriteBookmarks = allBookmarks.filter(bookmark => 
-          favoriteIds.has(bookmark.id)
-        );
-        setBookmarks(favoriteBookmarks);
-      }
-    } catch (error) {
-      console.error('Failed to load favorite bookmarks:', error);
     } finally {
       setIsLoading(false);
     }
@@ -124,7 +117,10 @@ const BookmarksPage: React.FC = () => {
     }
   };
 
-  const displayBookmarks = searchQuery ? searchResults : bookmarks;
+  // 使用 useMemo 缓存显示的书签，避免不必要的重新计算
+  const displayBookmarks = useMemo(() => {
+    return searchQuery ? searchResults : bookmarks;
+  }, [searchQuery, searchResults, bookmarks]);
 
   // 处理标签栏横向滚动
   React.useEffect(() => {
@@ -191,7 +187,7 @@ const BookmarksPage: React.FC = () => {
   };
 
   // 删除书签
-  const handleDeleteBookmark = async (bookmark: BookmarkItem) => {
+  const handleDeleteBookmark = useCallback(async (bookmark: BookmarkItem) => {
     if (typeof chrome !== 'undefined' && chrome.bookmarks) {
       try {
         await chrome.bookmarks.remove(bookmark.id);
@@ -256,7 +252,34 @@ const BookmarksPage: React.FC = () => {
         });
       }
     }
-  };
+  }, [selectedFolder]);
+
+  // 处理书签点击
+  const handleBookmarkClick = useCallback((bookmark: BookmarkItem) => {
+    if (typeof chrome !== 'undefined' && chrome.tabs) {
+      chrome.tabs.create({ url: bookmark.url });
+    } else {
+      window.open(bookmark.url, '_blank');
+    }
+  }, []);
+
+  // 处理切换收藏
+  const handleToggleFavorite = useCallback(async (bookmark: BookmarkItem) => {
+    const isFavorited = FavoriteService.toggleFavorite(bookmark.id);
+    toast.success(isFavorited ? '已添加到收藏' : '已取消收藏', {
+      duration: 1500,
+      style: {
+        background: 'hsl(var(--background))',
+        color: '#22c55e',
+        border: '1px solid hsl(var(--border))',
+      },
+    });
+    
+    // 如果在收藏视图中，需要刷新列表
+    if (!selectedFolder) {
+      await loadFavoriteBookmarks();
+    }
+  }, [selectedFolder, loadFavoriteBookmarks]);
 
   return (
     <div className="h-screen flex flex-col">
@@ -300,7 +323,7 @@ const BookmarksPage: React.FC = () => {
                   {/* 喜欢标签 */}
                   <div
                     className={cn(
-                      "cursor-pointer flex-shrink-0 py-1.5 px-3 rounded-md border transition-all",
+                      "cursor-pointer flex-shrink-0 py-1.5 px-3 rounded-md border",
                       !selectedFolder ? "bg-primary text-primary-foreground shadow-md" : "hover:bg-accent"
                     )}
                     onClick={() => setSelectedFolder(null)}
@@ -337,93 +360,23 @@ const BookmarksPage: React.FC = () => {
         <div className="container mx-auto px-6 pb-6 max-w-7xl">
           {/* 书签网格 */}
           {isLoading ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-          {Array.from({ length: 10 }).map((_, i) => (
-            <Card key={i} className="h-32 p-4">
-              <Skeleton className="h-8 w-8 rounded mb-3 mx-auto" />
-              <Skeleton className="h-4 w-full mb-2" />
-              <Skeleton className="h-3 w-2/3 mx-auto" />
-            </Card>
-          ))}
+        <div className="flex items-center justify-center py-20">
+          <div className="text-muted-foreground">加载中...</div>
         </div>
       ) : displayBookmarks.length > 0 ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
+        <div 
+          key={selectedFolder || 'favorites'}
+          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5 animate-in fade-in duration-700"
+        >
           {displayBookmarks.map((bookmark) => (
-            <ContextMenu key={bookmark.id}>
-              <ContextMenuTrigger>
-                <Card
-                  className="group relative h-32 p-4 hover:shadow-lg transition-all hover:scale-105 cursor-pointer hover:z-10"
-                  onClick={() => {
-                    if (typeof chrome !== 'undefined' && chrome.tabs) {
-                      chrome.tabs.create({ url: bookmark.url });
-                    } else {
-                      window.open(bookmark.url, '_blank');
-                    }
-                  }}
-                >
-                  <div className="h-full flex flex-col items-center justify-center text-center">
-                    <div className="flex-shrink-0">
-                      <Favicon 
-                        url={bookmark.url} 
-                        className="h-8 w-8 mx-auto" 
-                        fallbackClassName="h-8 w-8 text-muted-foreground mx-auto" 
-                      />
-                    </div>
-                    <div className="flex-1 min-h-0 mt-2 flex flex-col justify-center">
-                      <h3 className="font-medium text-sm line-clamp-2 leading-tight mb-1">
-                        {bookmark.title}
-                      </h3>
-                      <p className="text-xs text-muted-foreground line-clamp-1">
-                        {new URL(bookmark.url).hostname}
-                      </p>
-                    </div>
-                  </div>
-                </Card>
-              </ContextMenuTrigger>
-              <ContextMenuContent>
-                <ContextMenuItem
-                  onClick={async () => {
-                    const isFavorited = FavoriteService.toggleFavorite(bookmark.id);
-                    toast.success(isFavorited ? '已添加到收藏' : '已取消收藏', {
-                      duration: 1500,
-                      style: {
-                        background: 'hsl(var(--background))',
-                        color: '#22c55e',
-                        border: '1px solid hsl(var(--border))',
-                      },
-                    });
-                    
-                    // 如果在收藏视图中，需要刷新列表
-                    if (!selectedFolder) {
-                      await loadFavoriteBookmarks();
-                    }
-                  }}
-                  className="gap-2"
-                >
-                  <Heart 
-                    className={cn(
-                      "h-4 w-4",
-                      FavoriteService.isFavorite(bookmark.id) && "fill-current text-red-500"
-                    )} 
-                  />
-                  {FavoriteService.isFavorite(bookmark.id) ? '取消喜欢' : '喜欢'}
-                </ContextMenuItem>
-                <ContextMenuItem
-                  onClick={() => handleEditBookmark(bookmark)}
-                  className="gap-2"
-                >
-                  <Pencil className="h-4 w-4" />
-                  编辑
-                </ContextMenuItem>
-                <ContextMenuItem
-                  onClick={() => handleDeleteBookmark(bookmark)}
-                  className="gap-2 text-destructive focus:text-destructive"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  删除
-                </ContextMenuItem>
-              </ContextMenuContent>
-            </ContextMenu>
+            <BookmarkCard
+              key={bookmark.id}
+              bookmark={bookmark}
+              onEdit={handleEditBookmark}
+              onDelete={handleDeleteBookmark}
+              onToggleFavorite={handleToggleFavorite}
+              onClick={handleBookmarkClick}
+            />
           ))}
         </div>
       ) : (

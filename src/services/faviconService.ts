@@ -81,7 +81,7 @@ class FaviconService {
     // 创建SVG
     const svg = `
       <svg width="32" height="32" xmlns="http://www.w3.org/2000/svg">
-        <rect width="32" height="32" rx="4" fill="hsl(${hue}, 70%, 50%)"/>
+        <circle cx="16" cy="16" r="16" fill="hsl(${hue}, 70%, 50%)"/>
         <text x="16" y="22" font-family="Arial, sans-serif" font-size="18" font-weight="bold" 
               text-anchor="middle" fill="white">${letter}</text>
       </svg>
