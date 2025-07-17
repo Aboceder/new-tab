@@ -6,6 +6,13 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Slider } from '@/components/ui/slider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { 
   Search, 
   Play, 
@@ -20,7 +27,8 @@ import {
   Shuffle,
   Repeat,
   Repeat1,
-  MoreHorizontal
+  MoreHorizontal,
+  Download
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
@@ -37,16 +45,38 @@ interface Track {
 }
 
 
+// 音乐源配置
+const MUSIC_SOURCES = [
+  { value: 'netease', label: '网易云音乐' },
+  { value: 'kuwo', label: '酷我音乐' },
+  { value: 'joox', label: 'JOOX' },
+  { value: 'tencent', label: 'QQ音乐' },
+  { value: 'kugou', label: '酷狗音乐' },
+  { value: 'migu', label: '咪咕音乐' },
+];
+
+// 音质配置
+const BITRATE_OPTIONS = [
+  { value: '128', label: '标准音质 (128k)' },
+  { value: '192', label: '较高音质 (192k)' },
+  { value: '320', label: '高音质 (320k)' },
+  { value: '999', label: '无损音质' },
+];
+
 const MusicPlayerPage: React.FC = () => {
   // --- State Management ---
   const [searchTerm, setSearchTerm] = useState('邓紫棋');
-  const [source] = useState('netease');
+  const [source, setSource] = useState('netease');
+  const [bitrate, setBitrate] = useState(() => {
+    // 从 localStorage 读取保存的音质设置，如果没有则默认为 320k
+    return localStorage.getItem('music-player-bitrate') || '320';
+  });
   const [searchResults, setSearchResults] = useState<Track[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
   const [playlist, setPlaylist] = useState<Track[]>([]);
   const [currentTrackIndex, setCurrentTrackIndex] = useState(-1);
-  const [currentTrackDetails, setCurrentTrackDetails] = useState<{ pic?: string; url?: string; lyric?: { time: number; text: string }[] }>({});
+  const [currentTrackDetails, setCurrentTrackDetails] = useState<{ pic?: string; url?: string; lyric?: { time: number; text: string }[]; br?: string }>({});
   
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -101,7 +131,7 @@ const MusicPlayerPage: React.FC = () => {
     setCurrentTrackDetails({});
 
     const [songData, picData, lyricData] = await Promise.all([
-      fetchMusicApi({ types: 'url', id: track.id, source: track.source, br: '999' }),
+      fetchMusicApi({ types: 'url', id: track.id, source: track.source, br: bitrate }),
       fetchMusicApi({ types: 'pic', id: track.pic_id, source: track.source }),
       fetchMusicApi({ types: 'lyric', id: track.lyric_id, source: track.source })
     ]);
@@ -111,6 +141,7 @@ const MusicPlayerPage: React.FC = () => {
       url: songData?.url,
       pic: picData?.url,
       lyric: parsedLyrics,
+      br: songData?.br,
     });
 
     if (audioRef.current && songData?.url) {
@@ -119,7 +150,7 @@ const MusicPlayerPage: React.FC = () => {
     } else {
       toast.error("无法获取该歌曲的播放链接");
     }
-  }, [playlist, parseLRC]);
+  }, [playlist, parseLRC, bitrate]);
 
   // --- Player Logic ---
   useEffect(() => {
@@ -202,6 +233,50 @@ const MusicPlayerPage: React.FC = () => {
     });
   };
 
+  // 下载歌曲
+  const handleDownload = async (track: Track) => {
+    try {
+      toast.info('正在获取下载链接...');
+      
+      // 获取歌曲URL
+      const songData = await fetchMusicApi({ 
+        types: 'url', 
+        id: track.id, 
+        source: track.source, 
+        br: bitrate 
+      });
+      
+      if (!songData?.url) {
+        toast.error('无法获取下载链接');
+        return;
+      }
+      
+      // 创建临时链接下载
+      const response = await fetch(songData.url);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      a.download = `${track.name} - ${track.artist.join(',')}.mp3`;
+      
+      document.body.appendChild(a);
+      a.click();
+      
+      // 清理
+      setTimeout(() => {
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      }, 100);
+      
+      toast.success('开始下载');
+    } catch (error) {
+      console.error('Download error:', error);
+      toast.error('下载失败');
+    }
+  };
+
   const activeLyricIndex = useMemo(() => {
     return currentTrackDetails.lyric?.findIndex((line, i) => {
       const nextLine = currentTrackDetails.lyric?.[i + 1];
@@ -225,15 +300,31 @@ const MusicPlayerPage: React.FC = () => {
             <div className="border-r bg-muted/5 flex flex-col overflow-hidden h-full">
               {/* Search Header */}
               <div className="p-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 flex-shrink-0">
-                <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="搜索歌曲、艺术家、专辑..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 pr-4 bg-secondary/50 h-9"
-                  />
-                </form>
+                <div className="flex gap-2">
+                  <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="搜索歌曲、艺术家、专辑..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-10 pr-4 bg-secondary/50 h-9 w-full"
+                    />
+                  </form>
+                  
+                  {/* Source Selector next to Search */}
+                  <Select value={source} onValueChange={(value) => {setSource(value); handleSearch();}}>
+                    <SelectTrigger className="w-[140px] h-9">
+                      <SelectValue placeholder="选择音乐源" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MUSIC_SOURCES.map((src) => (
+                        <SelectItem key={src.value} value={src.value}>
+                          {src.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
 
               {/* Search Results / Playlist */}
@@ -297,21 +388,37 @@ const MusicPlayerPage: React.FC = () => {
                               </p>
                             </div>
                             
-                            {/* Like Button */}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="opacity-0 group-hover:opacity-100 transition-opacity"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleLike(track.id);
-                              }}
-                            >
-                              <Heart className={cn(
-                                "w-4 h-4",
-                                isLiked && "fill-current text-red-500"
-                              )} />
-                            </Button>
+                            {/* Action Buttons */}
+                            <div className="flex gap-1">
+                              {/* Download Button */}
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="opacity-0 group-hover:opacity-100 transition-opacity"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDownload(track);
+                                }}
+                              >
+                                <Download className="w-4 h-4" />
+                              </Button>
+                              
+                              {/* Like Button */}
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="opacity-0 group-hover:opacity-100 transition-opacity"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleLike(track.id);
+                                }}
+                              >
+                                <Heart className={cn(
+                                  "w-4 h-4",
+                                  isLiked && "fill-current text-red-500"
+                                )} />
+                              </Button>
+                            </div>
                           </div>
                         );
                       })}
@@ -427,6 +534,14 @@ const MusicPlayerPage: React.FC = () => {
                       <Button
                         variant="ghost"
                         size="icon"
+                        onClick={() => handleDownload(currentTrack)}
+                        title="下载当前歌曲"
+                      >
+                        <Download className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         onClick={() => toggleLike(currentTrack.id)}
                       >
                         <Heart className={cn(
@@ -505,12 +620,28 @@ const MusicPlayerPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Right: Volume & Extra Controls */}
+                {/* Right: Volume, Bitrate & Extra Controls */}
                 <div className="flex items-center gap-2 w-80 justify-end">
                   <Button variant="ghost" size="icon" className="w-8 h-8">
                     <ListMusic className="w-4 h-4" />
                   </Button>
                   <div className="flex items-center gap-2">
+                    <Select value={bitrate} onValueChange={(value) => {
+                      setBitrate(value);
+                      // 保存音质设置到 localStorage
+                      localStorage.setItem('music-player-bitrate', value);
+                    }}>
+                      <SelectTrigger className="w-[80px] h-9">
+                        <SelectValue placeholder="音质" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {BITRATE_OPTIONS.map((br) => (
+                          <SelectItem key={br.value} value={br.value}>
+                            {br.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <Button 
                       variant="ghost" 
                       size="icon"
