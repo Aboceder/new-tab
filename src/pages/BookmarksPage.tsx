@@ -110,10 +110,18 @@ const BookmarksPage: React.FC = () => {
     }
   }, []);
 
+  // 清空搜索框
+  const clearSearch = useCallback(() => {
+    setSearchQuery('');
+    setSearchResults([]);
+    setIsSearching(false);
+  }, []);
+
   // Google搜索
   const handleGoogleSearch = () => {
     if (searchQuery.trim()) {
       window.open(`https://www.google.com/search?q=${encodeURIComponent(searchQuery)}`, '_blank');
+      clearSearch(); // 清空搜索框
     }
   };
 
@@ -226,7 +234,11 @@ const BookmarksPage: React.FC = () => {
     } else {
       window.open(bookmark.url, '_blank');
     }
-  }, []);
+    // 如果是搜索状态，清空搜索框
+    if (searchQuery) {
+      clearSearch();
+    }
+  }, [searchQuery, clearSearch]);
 
   // 处理切换收藏
   const handleToggleFavorite = useCallback(async (bookmark: BookmarkItem) => {
@@ -257,6 +269,8 @@ const BookmarksPage: React.FC = () => {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     handleGoogleSearch();
+                  } else if (e.key === 'Escape') {
+                    clearSearch();
                   }
                 }}
               />
