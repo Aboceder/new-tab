@@ -3,7 +3,7 @@ import { useDropzone } from 'react-dropzone';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
-import { Toaster, toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { UploadCloud, Trash2, Copy, Music, Video, File as FileIcon, Image as ImageIcon } from 'lucide-react';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger, ContextMenuSeparator } from '@/components/ui/context-menu';
 import { cn } from '@/lib/utils';
@@ -199,7 +199,6 @@ const CloudflareR2Page: React.FC = () => {
 
   return (
     <div className="container mx-auto p-4">
-      <Toaster position="top-center" richColors />
       <header className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Cloudflare R2 Storage</h1>
       </header>

@@ -4,7 +4,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Palette, Database, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { BookmarkService } from '@/services/bookmarkService';
 import FaviconService from '@/services/faviconService';
 
@@ -42,7 +42,7 @@ const SettingsPage: React.FC = () => {
   }, []);
 
   // 应用主题色
-  const applyThemeColorFromCSS = (color: string) => {
+  const applyThemeColorFromCSS = (color: string, showToast: boolean = true) => {
     const root = document.documentElement;
 
     root.style.setProperty('--primary', color);
@@ -66,7 +66,9 @@ const SettingsPage: React.FC = () => {
     // 保存到 localStorage
     localStorage.setItem('theme-primary-hue', color);
 
-    toast.success('主题色已更新');
+    if (showToast) {
+      toast.success('主题色已更新');
+    }
   };
 
 
@@ -74,7 +76,7 @@ const SettingsPage: React.FC = () => {
   useEffect(() => {
     const savedColor = localStorage.getItem('theme-primary-hue');
     if (savedColor !== null) {
-      applyThemeColorFromCSS(savedColor);
+      applyThemeColorFromCSS(savedColor, false); // 不显示 toast
     }
     // 初始化时获取缓存统计
     updateCacheStats();

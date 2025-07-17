@@ -22,7 +22,7 @@ import {
   Repeat1,
   MoreHorizontal
 } from 'lucide-react';
-import { Toaster, toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 
 // --- Type Definitions ---
@@ -217,9 +217,7 @@ const MusicPlayerPage: React.FC = () => {
   const currentTrack = playlist[currentTrackIndex];
 
   return (
-    <>
-      <Toaster position="top-center" />
-      <div className="absolute inset-0 flex flex-col bg-background">
+    <div className="absolute inset-0 flex flex-col bg-background">
         {/* Split View: Search/Playlist and Now Playing */}
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-[600px_1fr] xl:grid-cols-[650px_1fr] min-h-0">
             
@@ -533,11 +531,9 @@ const MusicPlayerPage: React.FC = () => {
                     <MoreHorizontal className="w-4 h-4" />
                   </Button>
                 </div>
-              </div>
-            </div>
           </div>
         </div>
-      
+      </div>
       <audio
         ref={audioRef}
         onTimeUpdate={handleTimeUpdate}
@@ -554,7 +550,7 @@ const MusicPlayerPage: React.FC = () => {
           }
         }}
       />
-    </>
+    </div>
   );
 };
 

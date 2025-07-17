@@ -8,7 +8,7 @@ import type { BookmarkFolder, BookmarkItem } from '@/types/chrome-bookmarks';
 import { cn } from '@/lib/utils';
 import FaviconService from '@/services/faviconService';
 import { FavoriteService } from '@/services/favoriteService';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import EditBookmarkDialog from '@/components/EditBookmarkDialog';
 import BookmarkCard from '@/components/BookmarkCard';
 import { Heart } from 'lucide-react';
@@ -164,24 +164,10 @@ const BookmarksPage: React.FC = () => {
           );
         }
         
-        toast.success('书签已更新', {
-          duration: 1500,
-          style: {
-            background: 'hsl(var(--background))',
-            color: '#22c55e',
-            border: '1px solid hsl(var(--border))',
-          },
-        });
+        toast.success('书签已更新');
       } catch (error) {
         console.error('Failed to update bookmark:', error);
-        toast.error('更新书签失败', {
-          duration: 1500,
-          style: {
-            background: 'hsl(var(--background))',
-            color: '#ef4444',
-            border: '1px solid hsl(var(--border))',
-          },
-        });
+        toast.error('更新书签失败');
       }
     }
   };
@@ -215,14 +201,7 @@ const BookmarksPage: React.FC = () => {
                 setBookmarks([]);
               }
               
-              toast.success('空文件夹已自动删除', {
-                duration: 1500,
-                style: {
-                  background: 'hsl(var(--background))',
-                  color: '#22c55e',
-                  border: '1px solid hsl(var(--border))',
-                },
-              });
+              toast.success('空文件夹已自动删除');
             } catch (folderError) {
               console.error('Failed to delete empty folder:', folderError);
             }
@@ -232,24 +211,10 @@ const BookmarksPage: React.FC = () => {
           }
         }
         
-        toast.success('书签已删除', {
-          duration: 1500,
-          style: {
-            background: 'hsl(var(--background))',
-            color: '#22c55e',
-            border: '1px solid hsl(var(--border))',
-          },
-        });
+        toast.success('书签已删除');
       } catch (error) {
         console.error('Failed to delete bookmark:', error);
-        toast.error('删除书签失败', {
-          duration: 1500,
-          style: {
-            background: 'hsl(var(--background))',
-            color: '#ef4444',
-            border: '1px solid hsl(var(--border))',
-          },
-        });
+        toast.error('删除书签失败');
       }
     }
   }, [selectedFolder]);
@@ -266,14 +231,7 @@ const BookmarksPage: React.FC = () => {
   // 处理切换收藏
   const handleToggleFavorite = useCallback(async (bookmark: BookmarkItem) => {
     const isFavorited = FavoriteService.toggleFavorite(bookmark.id);
-    toast.success(isFavorited ? '已添加到收藏' : '已取消收藏', {
-      duration: 1500,
-      style: {
-        background: 'hsl(var(--background))',
-        color: '#22c55e',
-        border: '1px solid hsl(var(--border))',
-      },
-    });
+    toast.success(isFavorited ? '已添加到收藏' : '已取消收藏');
     
     // 如果在收藏视图中，需要刷新列表
     if (!selectedFolder) {
