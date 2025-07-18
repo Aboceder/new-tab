@@ -187,15 +187,16 @@ const BookmarksPage: React.FC = () => {
           url: updatedBookmark.url
         });
         
-        // 更新本地状态
+        // 重新加载书签列表以确保数据同步
         if (searchQuery) {
-          setSearchResults(results => 
-            results.map(b => b.id === updatedBookmark.id ? updatedBookmark : b)
-          );
+          // 如果在搜索状态，重新执行搜索
+          await handleSearch(searchQuery);
+        } else if (!selectedFolder) {
+          // 如果在收藏视图，重新加载收藏
+          await loadFavoriteBookmarks();
         } else {
-          setBookmarks(bookmarks => 
-            bookmarks.map(b => b.id === updatedBookmark.id ? updatedBookmark : b)
-          );
+          // 如果在文件夹视图，重新加载文件夹内容
+          await loadBookmarksByFolder(selectedFolder);
         }
         
         toast.success('书签已更新');
@@ -214,25 +215,38 @@ const BookmarksPage: React.FC = () => {
         // 删除对应的favicon缓存
         FaviconService.removeCacheForUrl(bookmark.url);
         
-        // 检查当前文件夹是否还有书签
-        if (selectedFolder) {
+        // 从收藏中移除（如果存在）
+        if (FavoriteService.isFavorite(bookmark.id)) {
+          FavoriteService.removeFavorite(bookmark.id);
+          FavoriteOrderService.removeFromOrder(bookmark.id);
+        }
+        
+        // 重新加载书签列表
+        if (searchQuery) {
+          // 如果在搜索状态，重新执行搜索
+          await handleSearch(searchQuery);
+        } else if (!selectedFolder) {
+          // 如果在收藏视图，重新加载收藏
+          await loadFavoriteBookmarks();
+        } else {
+          // 如果在文件夹视图，检查文件夹是否还有书签
           const folderBookmarks = await BookmarkService.getBookmarksByFolder(selectedFolder);
           
-          // 如果文件夹已经空了，删除该文件夹
           if (folderBookmarks.length === 0) {
+            // 如果文件夹已经空了，删除该文件夹
             try {
               await chrome.bookmarks.remove(selectedFolder);
               // 重新加载文件夹列表
               const allFolders = await BookmarkService.getAllFolders();
               setFolders(allFolders);
               
-              // 选择第一个有书签的文件夹
+              // 选择第一个有书签的文件夹或收藏
               const firstFolderWithBookmarks = allFolders.find(f => f.count > 0);
               if (firstFolderWithBookmarks) {
                 setSelectedFolder(firstFolderWithBookmarks.id);
               } else {
                 setSelectedFolder(null);
-                setBookmarks([]);
+                await loadFavoriteBookmarks();
               }
               
               toast.success('空文件夹已自动删除');
@@ -240,10 +254,14 @@ const BookmarksPage: React.FC = () => {
               console.error('Failed to delete empty folder:', folderError);
             }
           } else {
-            // 如果文件夹还有书签，只刷新当前文件夹
-            setBookmarks(folderBookmarks);
+            // 重新加载文件夹内容
+            await loadBookmarksByFolder(selectedFolder);
           }
         }
+        
+        // 更新文件夹列表以刷新计数
+        const allFolders = await BookmarkService.getAllFolders();
+        setFolders(allFolders);
         
         toast.success('书签已删除');
       } catch (error) {
@@ -251,7 +269,7 @@ const BookmarksPage: React.FC = () => {
         toast.error('删除书签失败');
       }
     }
-  }, [selectedFolder]);
+  }, [selectedFolder, searchQuery, loadFavoriteBookmarks, loadBookmarksByFolder, handleSearch]);
 
   // 处理书签点击
   const handleBookmarkClick = useCallback((bookmark: BookmarkItem) => {
