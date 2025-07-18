@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Search, Bookmark } from 'lucide-react';
+import { Search, Bookmark, ChevronRight, Folder } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -21,6 +21,7 @@ const BookmarksPage: React.FC = () => {
   const [folders, setFolders] = useState<BookmarkFolder[]>([]);
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
+  const [bookmarkGroups, setBookmarkGroups] = useState<Array<{ folder: BookmarkFolder & { path: string[] }, bookmarks: BookmarkItem[] }>>([]);
   const [searchResults, setSearchResults] = useState<BookmarkItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSearching, setIsSearching] = useState(false);
@@ -82,8 +83,11 @@ const BookmarksPage: React.FC = () => {
   const loadBookmarksByFolder = async (folderId: string) => {
     setIsLoading(true);
     try {
-      const folderBookmarks = await BookmarkService.getBookmarksByFolder(folderId);
-      setBookmarks(folderBookmarks);
+      const groups = await BookmarkService.getBookmarksByFolderGrouped(folderId);
+      setBookmarkGroups(groups);
+      // 为了兼容现有逻辑，将所有书签合并到一个数组
+      const allBookmarks = groups.flatMap(group => group.bookmarks);
+      setBookmarks(allBookmarks);
     } catch (error) {
       console.error('Failed to load bookmarks:', error);
     } finally {
@@ -399,41 +403,104 @@ const BookmarksPage: React.FC = () => {
         <div className="sticky top-0 h-6 bg-gradient-to-b from-background to-transparent pointer-events-none z-10" />
         
         <div className="container mx-auto px-6 pb-6 max-w-7xl">
-          {/* 书签网格 */}
+          {/* 书签内容 */}
           {isLoading ? (
-        <div className="flex items-center justify-center py-20">
-          <div className="text-muted-foreground">加载中...</div>
-        </div>
-      ) : displayBookmarks.length > 0 ? (
-        <div 
-          key={selectedFolder || 'favorites'}
-          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5 animate-in fade-in duration-700"
-        >
-          {displayBookmarks.map((bookmark) => (
-            <BookmarkCard
-              key={bookmark.id}
-              bookmark={bookmark}
-              onEdit={handleEditBookmark}
-              onDelete={handleDeleteBookmark}
-              onToggleFavorite={handleToggleFavorite}
-              onClick={handleBookmarkClick}
-              isDragging={draggedBookmark?.id === bookmark.id}
-              onDragStart={(b) => setDraggedBookmark(b)}
-              onDragEnd={() => setDraggedBookmark(null)}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-          <Bookmark className="h-12 w-12 mb-4 opacity-50" />
-          <p className="text-lg font-medium">
-            {searchQuery ? '没有找到匹配的书签' : (!selectedFolder ? '暂无收藏的书签' : '该文件夹暂无书签')}
-          </p>
-          <p className="text-sm mt-2">
-            {searchQuery ? '试试其他关键词' : (!selectedFolder ? '右键点击书签选择"喜欢"来添加收藏' : '选择其他文件夹查看')}
-          </p>
-        </div>
-      )}
+            <div className="flex items-center justify-center py-20">
+              <div className="text-muted-foreground">加载中...</div>
+            </div>
+          ) : searchQuery && displayBookmarks.length > 0 ? (
+            // 搜索结果视图
+            <div 
+              key="search-results"
+              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5 animate-in fade-in duration-700"
+            >
+              {displayBookmarks.map((bookmark) => (
+                <BookmarkCard
+                  key={bookmark.id}
+                  bookmark={bookmark}
+                  onEdit={handleEditBookmark}
+                  onDelete={handleDeleteBookmark}
+                  onToggleFavorite={handleToggleFavorite}
+                  onClick={handleBookmarkClick}
+                  isDragging={draggedBookmark?.id === bookmark.id}
+                  onDragStart={(b) => setDraggedBookmark(b)}
+                  onDragEnd={() => setDraggedBookmark(null)}
+                />
+              ))}
+            </div>
+          ) : !searchQuery && selectedFolder && bookmarkGroups.length > 0 ? (
+            // 分组显示视图
+            <div className="space-y-8">
+              {bookmarkGroups.map((group, groupIndex) => (
+                <div key={`${group.folder.id}-${groupIndex}`} className="animate-in fade-in duration-700">
+                  {/* 分组标题 - 只有包含子文件夹的才显示路径导航 */}
+                  {group.folder.path.length > 1 && (
+                    <div className="flex items-center gap-2 mb-4">
+                      <Folder className="h-4 w-4 text-muted-foreground" />
+                      <div className="flex items-center gap-1 text-sm font-medium">
+                        {group.folder.path.map((segment, index) => (
+                          <React.Fragment key={index}>
+                            {index > 0 && <ChevronRight className="h-3 w-3 text-muted-foreground" />}
+                            <span className={index === group.folder.path.length - 1 ? "text-foreground" : "text-muted-foreground"}>
+                              {segment}
+                            </span>
+                          </React.Fragment>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* 该分组的书签 */}
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
+                    {group.bookmarks.map((bookmark) => (
+                      <BookmarkCard
+                        key={bookmark.id}
+                        bookmark={bookmark}
+                        onEdit={handleEditBookmark}
+                        onDelete={handleDeleteBookmark}
+                        onToggleFavorite={handleToggleFavorite}
+                        onClick={handleBookmarkClick}
+                        isDragging={draggedBookmark?.id === bookmark.id}
+                        onDragStart={(b) => setDraggedBookmark(b)}
+                        onDragEnd={() => setDraggedBookmark(null)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : !searchQuery && !selectedFolder && displayBookmarks.length > 0 ? (
+            // 收藏视图
+            <div 
+              key="favorites"
+              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5 animate-in fade-in duration-700"
+            >
+              {displayBookmarks.map((bookmark) => (
+                <BookmarkCard
+                  key={bookmark.id}
+                  bookmark={bookmark}
+                  onEdit={handleEditBookmark}
+                  onDelete={handleDeleteBookmark}
+                  onToggleFavorite={handleToggleFavorite}
+                  onClick={handleBookmarkClick}
+                  isDragging={draggedBookmark?.id === bookmark.id}
+                  onDragStart={(b) => setDraggedBookmark(b)}
+                  onDragEnd={() => setDraggedBookmark(null)}
+                />
+              ))}
+            </div>
+          ) : (
+            // 空状态
+            <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+              <Bookmark className="h-12 w-12 mb-4 opacity-50" />
+              <p className="text-lg font-medium">
+                {searchQuery ? '没有找到匹配的书签' : (!selectedFolder ? '暂无收藏的书签' : '该文件夹暂无书签')}
+              </p>
+              <p className="text-sm mt-2">
+                {searchQuery ? '试试其他关键词' : (!selectedFolder ? '右键点击书签选择"喜欢"来添加收藏' : '选择其他文件夹查看')}
+              </p>
+            </div>
+          )}
 
           {/* 搜索结果统计 */}
           {searchQuery && !isSearching && (

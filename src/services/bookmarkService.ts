@@ -17,28 +17,29 @@ export class BookmarkService {
     return this.getMockBookmarks();
   }
 
-  // 获取所有文件夹
+  // 获取所有文件夹（只返回一级文件夹）
   static async getAllFolders(bookmarks?: ChromeBookmark[]): Promise<BookmarkFolder[]> {
     const allBookmarks = bookmarks || await this.getAllBookmarks();
     const folders: BookmarkFolder[] = [];
     
-    const extractFolders = (nodes: ChromeBookmark[]) => {
-      nodes.forEach(node => {
-        if (!node.url && node.children && node.children.length > 0) {
-          // 跳过根节点和书签栏
-          if (node.id !== '0' && node.title !== 'Bookmarks Bar' && node.title !== '书签栏') {
-            folders.push({
-              id: node.id,
-              title: node.title || 'Untitled Folder',
-              count: this.countBookmarks(node.children)
-            });
-          }
-          extractFolders(node.children);
+    // 只提取书签栏下的一级文件夹
+    const bookmarksBar = allBookmarks[0]?.children?.find(
+      node => node.title === 'Bookmarks Bar' || node.title === '书签栏'
+    );
+    
+    if (bookmarksBar && bookmarksBar.children) {
+      bookmarksBar.children.forEach(node => {
+        // 只添加文件夹（有children但没有url的节点）
+        if (!node.url && node.children) {
+          folders.push({
+            id: node.id,
+            title: node.title || 'Untitled Folder',
+            count: this.countBookmarks(node.children)
+          });
         }
       });
-    };
+    }
     
-    extractFolders(allBookmarks);
     return folders;
   }
 
@@ -72,6 +73,120 @@ export class BookmarkService {
     
     findAndExtractBookmarks(allBookmarks);
     return bookmarks;
+  }
+
+  // 获取文件夹的层级结构（包含子文件夹和书签）
+  static async getFolderStructure(folderId: string): Promise<{ folders: BookmarkFolder[], bookmarks: BookmarkItem[], folderPath: string[] }> {
+    const allBookmarks = await this.getAllBookmarks();
+    const result: { folders: BookmarkFolder[], bookmarks: BookmarkItem[], folderPath: string[] } = {
+      folders: [],
+      bookmarks: [],
+      folderPath: []
+    };
+    
+    // 构建文件夹路径
+    const buildPath = (targetId: string, nodes: ChromeBookmark[], path: string[] = []): string[] => {
+      for (const node of nodes) {
+        if (node.id === targetId) {
+          return [...path, node.title || 'Untitled'];
+        }
+        if (node.children) {
+          const foundPath = buildPath(targetId, node.children, [...path, node.title || '']);
+          if (foundPath.length > path.length) {
+            return foundPath;
+          }
+        }
+      }
+      return path;
+    };
+    
+    // 查找目标文件夹并提取内容
+    const findFolder = (nodes: ChromeBookmark[]) => {
+      nodes.forEach(node => {
+        if (node.id === folderId && node.children) {
+          // 提取子文件夹
+          node.children.forEach(child => {
+            if (!child.url && child.children) {
+              result.folders.push({
+                id: child.id,
+                title: child.title || 'Untitled Folder',
+                count: this.countBookmarks(child.children)
+              });
+            } else if (child.url) {
+              // 直接在当前文件夹下的书签
+              result.bookmarks.push({
+                id: child.id,
+                title: child.title,
+                url: child.url,
+                parentId: child.parentId || '',
+                favicon: this.getFaviconUrl(child.url)
+              });
+            }
+          });
+        } else if (node.children) {
+          findFolder(node.children);
+        }
+      });
+    };
+    
+    result.folderPath = buildPath(folderId, allBookmarks).filter(p => p !== '' && p !== 'Bookmarks Bar' && p !== '书签栏');
+    findFolder(allBookmarks);
+    
+    return result;
+  }
+
+  // 获取文件夹下所有层级的书签（按子文件夹分组）
+  static async getBookmarksByFolderGrouped(folderId: string): Promise<Array<{ folder: BookmarkFolder & { path: string[] }, bookmarks: BookmarkItem[] }>> {
+    const allBookmarks = await this.getAllBookmarks();
+    const groups: Array<{ folder: BookmarkFolder & { path: string[] }, bookmarks: BookmarkItem[] }> = [];
+    
+    // 直接查找目标文件夹获取其名称
+    let currentFolderName = '';
+    const findFolderName = (nodes: ChromeBookmark[]): void => {
+      for (const node of nodes) {
+        if (node.id === folderId) {
+          currentFolderName = node.title || 'Untitled';
+          return;
+        }
+        if (node.children) {
+          findFolderName(node.children);
+        }
+      }
+    };
+    findFolderName(allBookmarks);
+    
+    const structure = await this.getFolderStructure(folderId);
+    
+    // 添加子文件夹的书签
+    for (const subFolder of structure.folders) {
+      const subBookmarks = await this.getBookmarksByFolder(subFolder.id);
+      if (subBookmarks.length > 0) {
+        groups.push({
+          folder: {
+            ...subFolder,
+            path: [currentFolderName, subFolder.title]
+          },
+          bookmarks: subBookmarks
+        });
+      }
+    }
+    
+    // 添加直接在当前文件夹下的书签
+    if (structure.bookmarks.length > 0) {
+      // 如果有子文件夹，需要显示当前文件夹的路径
+      const path = structure.folders.length > 0 ? [currentFolderName] : [];
+      groups.push({
+        folder: {
+          id: folderId,
+          title: currentFolderName,
+          count: structure.bookmarks.length,
+          path: path
+        },
+        bookmarks: structure.bookmarks
+      });
+    }
+    
+    return groups;
   }
 
   // 递归提取书签
@@ -175,154 +290,166 @@ export class BookmarkService {
             {
               id: '10',
               parentId: '1',
-              title: 'Development',
+              title: 'Work',
               children: [
-                { id: '100', parentId: '10', title: 'GitHub', url: 'https://github.com' },
-                { id: '101', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '102', parentId: '10', title: 'Stack OverflowStack Overflow', url: 'https://stackoverflow.com' },
-                { id: '103', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '104', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '105', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '106', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '107', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '108', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '109', parentId: '10', title: 'Stack OverflowStack OverflowStack Overflow', url: 'https://stackoverflow.com' },
-                { id: '110', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '111', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '112', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '113', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '114', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '115', parentId: '10', title: 'Stack OverflowStack Overflow', url: 'https://stackoverflow.com' },
-                { id: '116', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '117', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '118', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '119', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '120', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '121', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '122', parentId: '10', title: 'Stack OverflowStack OverflowStack Overflow', url: 'https://stackoverflow.com' },
-                { id: '123', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '124', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '125', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '126', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '127', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '128', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '129', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '130', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '131', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '132', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '133', parentId: '10', title: 'MDN Web Docs', url: 'https://developer.mozilla.org' },
-                { id: '134', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '135', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '136', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '137', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '138', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '139', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '140', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '141', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '142', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '143', parentId: '10', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                { id: '144', parentId: '10', title: 'MDN Web Docs', url: 'https://developer.mozilla.org' }
+                // 直接在Work下的书签
+                { id: '100', parentId: '10', title: 'Company Website', url: 'https://company.com' },
+                { id: '101', parentId: '10', title: 'HR System', url: 'https://hr.company.com' },
+                // 子文件夹 Project1
+                {
+                  id: '102',
+                  parentId: '10',
+                  title: 'Project1',
+                  children: [
+                    { id: '1020', parentId: '102', title: 'Project1 Docs', url: 'https://docs.project1.com' },
+                    { id: '1021', parentId: '102', title: 'Project1 API', url: 'https://api.project1.com' },
+                    { id: '1022', parentId: '102', title: 'Project1 Dashboard', url: 'https://dashboard.project1.com' },
+                    { id: '1023', parentId: '102', title: 'Project1 GitHub', url: 'https://github.com/company/project1' }
+                  ]
+                },
+                // 子文件夹 Project2
+                {
+                  id: '103',
+                  parentId: '10',
+                  title: 'Project2',
+                  children: [
+                    { id: '1030', parentId: '103', title: 'Project2 Staging', url: 'https://staging.project2.com' },
+                    { id: '1031', parentId: '103', title: 'Project2 Production', url: 'https://project2.com' },
+                    { id: '1032', parentId: '103', title: 'Project2 CI/CD', url: 'https://ci.project2.com' }
+                  ]
+                },
+                // 子文件夹 Resources
+                {
+                  id: '104',
+                  parentId: '10',
+                  title: 'Resources',
+                  children: [
+                    { id: '1040', parentId: '104', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
+                    { id: '1041', parentId: '104', title: 'MDN Web Docs', url: 'https://developer.mozilla.org' },
+                    { id: '1042', parentId: '104', title: 'Can I Use', url: 'https://caniuse.com' }
+                  ]
+                }
               ]
             },
             {
               id: '11',
               parentId: '1',
-              title: 'Design',
+              title: 'Personal',
               children: [
-                { id: '1110', parentId: '11', title: 'Dribbble', url: 'https://dribbble.com' },
-                { id: '1111', parentId: '11', title: 'Behance', url: 'https://behance.net' },
-                { id: '1112', parentId: '11', title: 'Figma', url: 'https://figma.com' }
+                // 子文件夹 Learning
+                {
+                  id: '110',
+                  parentId: '11',
+                  title: 'Learning',
+                  children: [
+                    { id: '1100', parentId: '110', title: 'Coursera', url: 'https://coursera.org' },
+                    { id: '1101', parentId: '110', title: 'Udemy', url: 'https://udemy.com' },
+                    { id: '1102', parentId: '110', title: 'YouTube', url: 'https://youtube.com' }
+                  ]
+                },
+                // 子文件夹 Social
+                {
+                  id: '111',
+                  parentId: '11',
+                  title: 'Social',
+                  children: [
+                    { id: '1110', parentId: '111', title: 'Twitter', url: 'https://twitter.com' },
+                    { id: '1111', parentId: '111', title: 'LinkedIn', url: 'https://linkedin.com' },
+                    { id: '1112', parentId: '111', title: 'GitHub', url: 'https://github.com' }
+                  ]
+                }
               ]
             },
             {
               id: '12',
               parentId: '1',
-              title: 'Tools',
+              title: 'Design',
               children: [
-                { id: '1120', parentId: '12', title: 'Google', url: 'https://google.com' },
-                { id: '1121', parentId: '12', title: 'Gmail', url: 'https://gmail.com' },
-                { id: '1122', parentId: '12', title: 'Google Drive', url: 'https://drive.google.com' }
+                { id: '120', parentId: '12', title: 'Dribbble', url: 'https://dribbble.com' },
+                { id: '121', parentId: '12', title: 'Behance', url: 'https://behance.net' },
+                { id: '122', parentId: '12', title: 'Figma', url: 'https://figma.com' }
               ]
-            },{
+            },
+            {
               id: '13',
               parentId: '1',
-              title: 'Tools1',
-              children: [{ id: '11201', parentId: '12', title: 'Google', url: 'https://google.com' },]
-            },{
+              title: 'Tools',
+              children: [
+                { id: '130', parentId: '13', title: 'Google', url: 'https://google.com' },
+                { id: '131', parentId: '13', title: 'Gmail', url: 'https://gmail.com' },
+                { id: '132', parentId: '13', title: 'Google Drive', url: 'https://drive.google.com' }
+              ]
+            },
+            {
               id: '14',
               parentId: '1',
-              title: 'Tools2',
-              children: [{ id: '11202', parentId: '12', title: 'Google', url: 'https://google.com' },]
-            },{
-              id: '15',
-              parentId: '1',
               title: 'Tools3',
-              children: [{ id: '11203', parentId: '12', title: 'Google', url: 'https://google.com' },]
-            },{
-              id: '16',
-              parentId: '1',
-              title: 'Tools4',
-              children: [{ id: '11204', parentId: '12', title: 'Google', url: 'https://google.com' },]
+              children: [{ id: '160', parentId: '16', title: 'Google', url: 'https://google.com' },]
             },{
               id: '17',
               parentId: '1',
-              title: 'Tools5',
-              children: [{ id: '11205', parentId: '12', title: 'Google', url: 'https://google.com' },]
+              title: 'Tools4',
+              children: [{ id: '170', parentId: '17', title: 'Google', url: 'https://google.com' },]
             },{
               id: '18',
               parentId: '1',
-              title: 'Tools6',
-              children: [{ id: '11206', parentId: '12', title: 'Google', url: 'https://google.com' },]
+              title: 'Tools5',
+              children: [{ id: '180', parentId: '18', title: 'Google', url: 'https://google.com' },]
             },{
               id: '19',
               parentId: '1',
-              title: 'Tools7',
-              children: [{ id: '11207', parentId: '12', title: 'Google', url: 'https://google.com' },]
+              title: 'Tools6',
+              children: [{ id: '190', parentId: '19', title: 'Google', url: 'https://google.com' },]
             },{
               id: '20',
               parentId: '1',
-              title: 'Tools8',
-              children: [{ id: '11208', parentId: '12', title: 'Google', url: 'https://google.com' },]
+              title: 'Tools7',
+              children: [{ id: '200', parentId: '20', title: 'Google', url: 'https://google.com' },]
             },{
               id: '21',
               parentId: '1',
-              title: 'Tools9',
-              children: [{ id: '11209', parentId: '12', title: 'Google', url: 'https://google.com' },]
+              title: 'Tools8',
+              children: [{ id: '210', parentId: '21', title: 'Google', url: 'https://google.com' },]
             },{
               id: '22',
               parentId: '1',
-              title: 'Tools10',
-              children: [{ id: '112010', parentId: '12', title: 'Google', url: 'https://google.com' },]
+              title: 'Tools9',
+              children: [{ id: '220', parentId: '22', title: 'Google', url: 'https://google.com' },]
             },{
               id: '23',
               parentId: '1',
-              title: 'Tools11',
-              children: [{ id: '112011', parentId: '12', title: 'Google', url: 'https://google.com' },]
+              title: 'Tools10',
+              children: [{ id: '230', parentId: '23', title: 'Google', url: 'https://google.com' },]
             },{
               id: '24',
               parentId: '1',
-              title: 'Tools12',
-              children: [{ id: '112012', parentId: '12', title: 'Google', url: 'https://google.com' },]
+              title: 'Tools11',
+              children: [{ id: '240', parentId: '24', title: 'Google', url: 'https://google.com' },]
             },{
               id: '25',
               parentId: '1',
-              title: 'Tools13',
-              children: [{ id: '112013', parentId: '12', title: 'Google', url: 'https://google.com' },]
+              title: 'Tools12',
+              children: [{ id: '250', parentId: '25', title: 'Google', url: 'https://google.com' },]
             },{
               id: '26',
               parentId: '1',
-              title: 'Tools14',
-              children: [{ id: '112014', parentId: '12', title: 'Google', url: 'https://google.com' },]
+              title: 'Tools13',
+              children: [{ id: '260', parentId: '26', title: 'Google', url: 'https://google.com' },]
             },{
               id: '27',
               parentId: '1',
-              title: 'Tools15',
-              children: [{ id: '112015', parentId: '12', title: 'Google', url: 'https://google.com' },]
+              title: 'Tools14',
+              children: [{ id: '270', parentId: '27', title: 'Google', url: 'https://google.com' },]
             },{
               id: '28',
               parentId: '1',
+              title: 'Tools15',
+              children: [{ id: '280', parentId: '28', title: 'Google', url: 'https://google.com' },]
+            },{
+              id: '29',
+              parentId: '1',
               title: 'Tools16',
-              children: [{ id: '112016', parentId: '12', title: 'Google', url: 'https://google.com' },]
+              children: [{ id: '290', parentId: '29', title: 'Google', url: 'https://google.com' },]
             }
           ]
         }
