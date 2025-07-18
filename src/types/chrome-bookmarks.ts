@@ -22,4 +22,6 @@ export interface BookmarkItem {
   url: string;
   parentId: string;
   favicon?: string;
+  dateAdded?: number;
+  index?: number;
 }

@@ -119,7 +119,9 @@ export class BookmarkService {
                 title: child.title,
                 url: child.url,
                 parentId: child.parentId || '',
-                favicon: this.getFaviconUrl(child.url)
+                favicon: this.getFaviconUrl(child.url),
+                dateAdded: child.dateAdded,
+                index: child.index
               });
             }
           });
@@ -198,7 +200,9 @@ export class BookmarkService {
           title: node.title,
           url: node.url,
           parentId: node.parentId || '',
-          favicon: this.getFaviconUrl(node.url)
+          favicon: this.getFaviconUrl(node.url),
+          dateAdded: node.dateAdded,
+          index: node.index
         });
       } else if (node.children) {
         this.extractBookmarks(node.children, bookmarks);
@@ -236,7 +240,9 @@ export class BookmarkService {
               title: node.title,
               url: node.url,
               parentId: node.parentId || '',
-              favicon: this.getFaviconUrl(node.url)
+              favicon: this.getFaviconUrl(node.url),
+              dateAdded: node.dateAdded,
+              index: node.index
             });
           }
         }
@@ -263,7 +269,9 @@ export class BookmarkService {
             title: node.title,
             url: node.url,
             parentId: node.parentId || '',
-            favicon: this.getFaviconUrl(node.url)
+            favicon: this.getFaviconUrl(node.url),
+            dateAdded: node.dateAdded,
+            index: node.index
           });
         }
         if (node.children) {
@@ -293,18 +301,18 @@ export class BookmarkService {
               title: 'Work',
               children: [
                 // 直接在Work下的书签
-                { id: '100', parentId: '10', title: 'Company Website', url: 'https://company.com' },
-                { id: '101', parentId: '10', title: 'HR System', url: 'https://hr.company.com' },
+                { id: '100', parentId: '10', title: 'Company Website', url: 'https://company.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 7, index: 0 },
+                { id: '101', parentId: '10', title: 'HR System', url: 'https://hr.company.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 3, index: 1 },
                 // 子文件夹 Project1
                 {
                   id: '102',
                   parentId: '10',
                   title: 'Project1',
                   children: [
-                    { id: '1020', parentId: '102', title: 'Project1 Docs', url: 'https://docs.project1.com' },
-                    { id: '1021', parentId: '102', title: 'Project1 API', url: 'https://api.project1.com' },
-                    { id: '1022', parentId: '102', title: 'Project1 Dashboard', url: 'https://dashboard.project1.com' },
-                    { id: '1023', parentId: '102', title: 'Project1 GitHub', url: 'https://github.com/company/project1' }
+                    { id: '1020', parentId: '102', title: 'Project1 Docs', url: 'https://docs.project1.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 10, index: 0 },
+                    { id: '1021', parentId: '102', title: 'Project1 API', url: 'https://api.project1.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 5, index: 1 },
+                    { id: '1022', parentId: '102', title: 'Project1 Dashboard', url: 'https://dashboard.project1.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 2, index: 2 },
+                    { id: '1023', parentId: '102', title: 'Project1 GitHub', url: 'https://github.com/company/project1', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 1, index: 3 }
                   ]
                 },
                 // 子文件夹 Project2
@@ -313,9 +321,9 @@ export class BookmarkService {
                   parentId: '10',
                   title: 'Project2',
                   children: [
-                    { id: '1030', parentId: '103', title: 'Project2 Staging', url: 'https://staging.project2.com' },
-                    { id: '1031', parentId: '103', title: 'Project2 Production', url: 'https://project2.com' },
-                    { id: '1032', parentId: '103', title: 'Project2 CI/CD', url: 'https://ci.project2.com' }
+                    { id: '1030', parentId: '103', title: 'Project2 Staging', url: 'https://staging.project2.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 8, index: 0 },
+                    { id: '1031', parentId: '103', title: 'Project2 Production', url: 'https://project2.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 6, index: 1 },
+                    { id: '1032', parentId: '103', title: 'Project2 CI/CD', url: 'https://ci.project2.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 4, index: 2 }
                   ]
                 },
                 // 子文件夹 Resources
@@ -324,9 +332,9 @@ export class BookmarkService {
                   parentId: '10',
                   title: 'Resources',
                   children: [
-                    { id: '1040', parentId: '104', title: 'Stack Overflow', url: 'https://stackoverflow.com' },
-                    { id: '1041', parentId: '104', title: 'MDN Web Docs', url: 'https://developer.mozilla.org' },
-                    { id: '1042', parentId: '104', title: 'Can I Use', url: 'https://caniuse.com' }
+                    { id: '1040', parentId: '104', title: 'Stack Overflow', url: 'https://stackoverflow.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 15, index: 0 },
+                    { id: '1041', parentId: '104', title: 'MDN Web Docs', url: 'https://developer.mozilla.org', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 12, index: 1 },
+                    { id: '1042', parentId: '104', title: 'Can I Use', url: 'https://caniuse.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 9, index: 2 }
                   ]
                 }
               ]
@@ -342,9 +350,9 @@ export class BookmarkService {
                   parentId: '11',
                   title: 'Learning',
                   children: [
-                    { id: '1100', parentId: '110', title: 'Coursera', url: 'https://coursera.org' },
-                    { id: '1101', parentId: '110', title: 'Udemy', url: 'https://udemy.com' },
-                    { id: '1102', parentId: '110', title: 'YouTube', url: 'https://youtube.com' }
+                    { id: '1100', parentId: '110', title: 'Coursera', url: 'https://coursera.org', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 25, index: 0 },
+                    { id: '1101', parentId: '110', title: 'Udemy', url: 'https://udemy.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 22, index: 1 },
+                    { id: '1102', parentId: '110', title: 'YouTube', url: 'https://youtube.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 19, index: 2 }
                   ]
                 },
                 // 子文件夹 Social
@@ -353,9 +361,9 @@ export class BookmarkService {
                   parentId: '11',
                   title: 'Social',
                   children: [
-                    { id: '1110', parentId: '111', title: 'Twitter', url: 'https://twitter.com' },
-                    { id: '1111', parentId: '111', title: 'LinkedIn', url: 'https://linkedin.com' },
-                    { id: '1112', parentId: '111', title: 'GitHub', url: 'https://github.com' }
+                    { id: '1110', parentId: '111', title: 'Twitter', url: 'https://twitter.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 30, index: 0 },
+                    { id: '1111', parentId: '111', title: 'LinkedIn', url: 'https://linkedin.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 28, index: 1 },
+                    { id: '1112', parentId: '111', title: 'GitHub', url: 'https://github.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 26, index: 2 }
                   ]
                 }
               ]
@@ -365,9 +373,9 @@ export class BookmarkService {
               parentId: '1',
               title: 'Design',
               children: [
-                { id: '120', parentId: '12', title: 'Dribbble', url: 'https://dribbble.com' },
-                { id: '121', parentId: '12', title: 'Behance', url: 'https://behance.net' },
-                { id: '122', parentId: '12', title: 'Figma', url: 'https://figma.com' }
+                { id: '120', parentId: '12', title: 'Dribbble', url: 'https://dribbble.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 20, index: 0 },
+                { id: '121', parentId: '12', title: 'Behance', url: 'https://behance.net', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 18, index: 1 },
+                { id: '122', parentId: '12', title: 'Figma', url: 'https://figma.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 16, index: 2 }
               ]
             },
             {
@@ -375,9 +383,9 @@ export class BookmarkService {
               parentId: '1',
               title: 'Tools',
               children: [
-                { id: '130', parentId: '13', title: 'Google', url: 'https://google.com' },
-                { id: '131', parentId: '13', title: 'Gmail', url: 'https://gmail.com' },
-                { id: '132', parentId: '13', title: 'Google Drive', url: 'https://drive.google.com' }
+                { id: '130', parentId: '13', title: 'Google', url: 'https://google.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 35, index: 0 },
+                { id: '131', parentId: '13', title: 'Gmail', url: 'https://gmail.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 33, index: 1 },
+                { id: '132', parentId: '13', title: 'Google Drive', url: 'https://drive.google.com', dateAdded: Date.now() - 1000 * 60 * 60 * 24 * 31, index: 2 }
               ]
             },
             {

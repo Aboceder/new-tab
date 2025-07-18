@@ -21,6 +21,7 @@ interface BookmarkCardProps {
   isDragging?: boolean;
   onDragStart?: (bookmark: BookmarkItem) => void;
   onDragEnd?: () => void;
+  draggable?: boolean;
 }
 
 // 使用 React.memo 优化性能，只有 props 改变时才重新渲染
@@ -32,7 +33,8 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
   onClick,
   isDragging = false,
   onDragStart,
-  onDragEnd
+  onDragEnd,
+  draggable = true
 }) => {
   const isFavorite = FavoriteService.isFavorite(bookmark.id);
   
@@ -106,9 +108,9 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
             isDragging ? "opacity-50 scale-95" : "hover:shadow-lg hover:scale-105 hover:z-10"
           )}
           onClick={() => onClick(bookmark)}
-          draggable
-          onDragStart={handleDragStart}
-          onDragEnd={handleDragEnd}
+          draggable={draggable}
+          onDragStart={draggable ? handleDragStart : undefined}
+          onDragEnd={draggable ? handleDragEnd : undefined}
         >
           <div className="h-full flex flex-col items-center justify-center text-center">
             <div className="flex-shrink-0">
