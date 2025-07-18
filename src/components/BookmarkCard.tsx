@@ -18,6 +18,9 @@ interface BookmarkCardProps {
   onDelete: (bookmark: BookmarkItem) => void;
   onToggleFavorite: (bookmark: BookmarkItem) => void;
   onClick: (bookmark: BookmarkItem) => void;
+  isDragging?: boolean;
+  onDragStart?: (bookmark: BookmarkItem) => void;
+  onDragEnd?: () => void;
 }
 
 // 使用 React.memo 优化性能，只有 props 改变时才重新渲染
@@ -26,16 +29,86 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
   onEdit,
   onDelete,
   onToggleFavorite,
-  onClick
+  onClick,
+  isDragging = false,
+  onDragStart,
+  onDragEnd
 }) => {
   const isFavorite = FavoriteService.isFavorite(bookmark.id);
+  
+  const handleDragStart = (e: React.DragEvent) => {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('bookmarkId', bookmark.id);
+    e.dataTransfer.setData('bookmarkData', JSON.stringify(bookmark));
+    
+    // 创建自定义拖动图像
+    const dragImage = document.createElement('div');
+    dragImage.style.cssText = `
+      position: absolute;
+      top: -1000px;
+      left: -1000px;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-radius: 8px;
+      padding: 8px 12px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 200px;
+      z-index: 1000;
+    `;
+    
+    // 创建favicon图标
+    const favicon = document.createElement('img');
+    favicon.src = `https://www.google.com/s2/favicons?domain=${new URL(bookmark.url).hostname}&sz=16`;
+    favicon.style.cssText = 'width: 16px; height: 16px; flex-shrink: 0;';
+    favicon.onerror = () => {
+      favicon.style.display = 'none';
+    };
+    
+    // 创建标题文本
+    const title = document.createElement('span');
+    title.textContent = bookmark.title;
+    title.style.cssText = `
+      font-size: 12px;
+      color: #333;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    `;
+    
+    dragImage.appendChild(favicon);
+    dragImage.appendChild(title);
+    document.body.appendChild(dragImage);
+    
+    // 设置拖动图像
+    e.dataTransfer.setDragImage(dragImage, 0, 0);
+    
+    // 清理临时元素
+    setTimeout(() => {
+      document.body.removeChild(dragImage);
+    }, 0);
+    
+    onDragStart?.(bookmark);
+  };
+  
+  const handleDragEnd = () => {
+    onDragEnd?.();
+  };
   
   return (
     <ContextMenu>
       <ContextMenuTrigger>
         <Card
-          className="group relative h-32 p-4 hover:shadow-lg transition-transform duration-200 hover:scale-105 cursor-pointer hover:z-10"
+          className={cn(
+            "group relative h-32 p-4 transition-all duration-200 cursor-pointer",
+            isDragging ? "opacity-50 scale-95" : "hover:shadow-lg hover:scale-105 hover:z-10"
+          )}
           onClick={() => onClick(bookmark)}
+          draggable
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
         >
           <div className="h-full flex flex-col items-center justify-center text-center">
             <div className="flex-shrink-0">

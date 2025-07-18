@@ -26,6 +26,8 @@ const BookmarksPage: React.FC = () => {
   const [isSearching, setIsSearching] = useState(false);
   const [editingBookmark, setEditingBookmark] = useState<BookmarkItem | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [draggedBookmark, setDraggedBookmark] = useState<BookmarkItem | null>(null);
+  const [dragOverFolder, setDragOverFolder] = useState<string | null>(null);
   const tagContainerRef = React.useRef<HTMLDivElement>(null);
 
   // 加载收藏的书签
@@ -251,6 +253,45 @@ const BookmarksPage: React.FC = () => {
     }
   }, [selectedFolder, loadFavoriteBookmarks]);
 
+  // 处理拖放书签到文件夹
+  const handleMoveBookmarkToFolder = useCallback(async (bookmarkId: string, targetFolderId: string | null) => {
+    if (typeof chrome !== 'undefined' && chrome.bookmarks) {
+      try {
+        // 如果目标是收藏，只添加到收藏而不移动
+        if (targetFolderId === null) {
+          const bookmark = bookmarks.find(b => b.id === bookmarkId) || 
+                         searchResults.find(b => b.id === bookmarkId);
+          if (bookmark) {
+            const isFavorited = FavoriteService.toggleFavorite(bookmarkId);
+            if (isFavorited) {
+              toast.success('已添加到收藏');
+            }
+          }
+          return;
+        }
+
+        // 移动书签到新文件夹
+        await chrome.bookmarks.move(bookmarkId, { parentId: targetFolderId });
+        
+        // 刷新当前文件夹的书签列表
+        if (selectedFolder) {
+          await loadBookmarksByFolder(selectedFolder);
+        } else {
+          await loadFavoriteBookmarks();
+        }
+        
+        // 刷新文件夹列表以更新计数
+        const allFolders = await BookmarkService.getAllFolders();
+        setFolders(allFolders);
+        
+        toast.success('书签已移动');
+      } catch (error) {
+        console.error('Failed to move bookmark:', error);
+        toast.error('移动书签失败');
+      }
+    }
+  }, [selectedFolder, bookmarks, searchResults, loadBookmarksByFolder, loadFavoriteBookmarks]);
+
   return (
     <div className="h-screen flex flex-col">
       {/* 固定的顶部区域 */}
@@ -295,10 +336,24 @@ const BookmarksPage: React.FC = () => {
                   {/* 喜欢标签 */}
                   <div
                     className={cn(
-                      "cursor-pointer flex-shrink-0 py-1.5 px-3 rounded-md border",
-                      !selectedFolder ? "bg-primary text-primary-foreground shadow-md" : "hover:bg-accent"
+                      "cursor-pointer flex-shrink-0 py-1.5 px-3 rounded-md border transition-all",
+                      !selectedFolder ? "bg-primary text-primary-foreground shadow-md" : "hover:bg-accent",
+                      dragOverFolder === 'favorites' && "bg-primary/20 border-primary text-primary"
                     )}
                     onClick={() => setSelectedFolder(null)}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDragOverFolder('favorites');
+                    }}
+                    onDragLeave={() => setDragOverFolder(null)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const bookmarkId = e.dataTransfer.getData('bookmarkId');
+                      if (bookmarkId) {
+                        handleMoveBookmarkToFolder(bookmarkId, null);
+                      }
+                      setDragOverFolder(null);
+                    }}
                   >
                     <Heart className="h-4 w-4" />
                   </div>
@@ -309,10 +364,24 @@ const BookmarksPage: React.FC = () => {
                         key={folder.id}
                         variant={selectedFolder === folder.id ? 'default' : 'outline'}
                         className={cn(
-                          "cursor-pointer flex-shrink-0 py-1.5 px-3",
-                          selectedFolder === folder.id && "shadow-md"
+                          "cursor-pointer flex-shrink-0 py-1.5 px-3 transition-all",
+                          selectedFolder === folder.id && "shadow-md",
+                          dragOverFolder === folder.id && "bg-primary/20 border-primary text-primary"
                         )}
                         onClick={() => setSelectedFolder(folder.id)}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setDragOverFolder(folder.id);
+                        }}
+                        onDragLeave={() => setDragOverFolder(null)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          const bookmarkId = e.dataTransfer.getData('bookmarkId');
+                          if (bookmarkId) {
+                            handleMoveBookmarkToFolder(bookmarkId, folder.id);
+                          }
+                          setDragOverFolder(null);
+                        }}
                       >
                         {folder.title}
                       </Badge>
@@ -348,6 +417,9 @@ const BookmarksPage: React.FC = () => {
               onDelete={handleDeleteBookmark}
               onToggleFavorite={handleToggleFavorite}
               onClick={handleBookmarkClick}
+              isDragging={draggedBookmark?.id === bookmark.id}
+              onDragStart={(b) => setDraggedBookmark(b)}
+              onDragEnd={() => setDraggedBookmark(null)}
             />
           ))}
         </div>
