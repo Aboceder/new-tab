@@ -27,6 +27,7 @@ import {
   SkipBack, 
   Volume2, 
   VolumeX, 
+  UploadCloud,
   Heart,
   ListMusic,
   Music,
@@ -361,6 +362,136 @@ const MusicPlayerPage: React.FC = () => {
     }
   };
 
+  // 上传嵌入元数据的歌曲到R2
+  const handleUploadWithMetadata = async (track: Track) => {
+    try {
+      toast.info('正在处理音频文件...');
+      
+      // 并行获取所有需要的数据
+      const [songData, picData, lyricData] = await Promise.all([
+        fetchMusicApi({ 
+          types: 'url', 
+          id: track.id, 
+          source: track.source, 
+          br: bitrate 
+        }),
+        fetchMusicApi({ 
+          types: 'pic', 
+          id: track.pic_id, 
+          source: track.source,
+          size: '500'
+        }),
+        fetchMusicApi({ 
+          types: 'lyric', 
+          id: track.lyric_id, 
+          source: track.source 
+        })
+      ]);
+      
+      if (!songData?.url) {
+        toast.error('无法获取歌曲链接');
+        return;
+      }
+      
+      // 下载音频文件
+      const audioResponse = await fetch(songData.url);
+      if (!audioResponse.ok) {
+        throw new Error('音频文件下载失败');
+      }
+      const audioBlob = await audioResponse.blob();
+      
+      // 检查是否有封面图片
+      let coverBlob: Blob | null = null;
+      if (picData?.url) {
+        try {
+          const coverResponse = await fetch(picData.url);
+          if (coverResponse.ok) {
+            coverBlob = await coverResponse.blob();
+          }
+        } catch (error) {
+          console.warn('封面图片下载失败:', error);
+        }
+      }
+      
+      // 准备表单数据
+      const formData = new FormData();
+      
+      // 判断文件格式
+      const isFlac = songData.url.toLowerCase().includes('.flac') || 
+                     (songData.br && parseInt(songData.br) > 320);
+      const fileExtension = isFlac ? 'flac' : 'mp3';
+      const audioFile = new File([audioBlob], `audio.${fileExtension}`, {
+        type: isFlac ? 'audio/flac' : 'audio/mpeg'
+      });
+      
+      formData.append('audio_file', audioFile);
+      
+      // 添加元数据
+      formData.append('title', track.name);
+      formData.append('artist', track.artist.join(', '));
+      formData.append('album', track.album);
+      
+      // 添加歌词（如果有）
+      if (lyricData?.lyric) {
+        formData.append('lyrics', lyricData.lyric);
+      }
+      
+      // 添加封面（如果有）
+      if (coverBlob) {
+        const coverFile = new File([coverBlob], 'cover.jpg', { type: 'image/jpeg' });
+        formData.append('cover_image', coverFile);
+      }
+      
+      toast.info('正在嵌入元数据...');
+      
+      // 调用元数据处理API
+      const metadataResponse = await fetch('http://localhost:8000/api/embed-metadata', {
+        method: 'POST',
+        body: formData
+      });
+      
+      if (!metadataResponse.ok) {
+        throw new Error('元数据处理失败');
+      }
+      
+      // 获取处理后的文件
+      const finalBlob = await metadataResponse.blob();
+      
+      // 准备上传到R2
+      const fileName = `${track.name} - ${track.artist.join(',')}.${fileExtension}`;
+      const uploadFile = new File([finalBlob], fileName, {
+        type: isFlac ? 'audio/flac' : 'audio/mpeg'
+      });
+      
+      const uploadFormData = new FormData();
+      uploadFormData.append('file', uploadFile);
+      
+      toast.info('正在上传到云端...');
+      
+      // 上传到R2
+      const r2ApiUrl = import.meta.env.VITE_CLOUDFLARE_R2_API_URL;
+      const uploadResponse = await fetch(`${r2ApiUrl}/upload`, {
+        method: 'POST',
+        body: uploadFormData,
+      });
+      
+      const uploadResult = await uploadResponse.json();
+      if (uploadResponse.ok && uploadResult.success) {
+        toast.success(`已成功上传到云端: ${fileName}`);
+        
+        // 可以在这里触发音乐列表刷新
+        // 如果需要的话，可以通过 emit 事件或调用全局状态管理
+        
+      } else {
+        throw new Error(uploadResult.message || '上传失败');
+      }
+      
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast.error('上传失败: ' + (error instanceof Error ? error.message : '未知错误'));
+    }
+  };
+
   // 下载嵌入元数据的歌曲
   const handleDownloadWithMetadata = async (track: Track) => {
     try {
@@ -543,7 +674,6 @@ const MusicPlayerPage: React.FC = () => {
                     <div className="space-y-1">
                       {searchResults.map((track, index) => {
                         const isCurrentTrack = currentTrack && currentTrack.id === track.id;
-                        const isLiked = likedTracks.has(track.id);
                         
                         return (
                           <div
@@ -619,20 +749,18 @@ const MusicPlayerPage: React.FC = () => {
                                 </DropdownMenuContent>
                               </DropdownMenu>
                               
-                              {/* Like Button */}
+                              {/* Upload Button */}
                               <Button
                                 variant="ghost"
                                 size="icon"
                                 className="opacity-0 group-hover:opacity-100 transition-opacity"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  toggleLike(track.id);
+                                  handleUploadWithMetadata(track);
                                 }}
+                                title="上传到云端"
                               >
-                                <Heart className={cn(
-                                  "w-4 h-4",
-                                  isLiked && "fill-current text-red-500"
-                                )} />
+                                <UploadCloud className="w-4 h-4 text-blue-500" />
                               </Button>
                             </div>
                           </div>
