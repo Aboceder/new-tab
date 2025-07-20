@@ -13,6 +13,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { 
   Search, 
   Play, 
@@ -28,7 +34,11 @@ import {
   Repeat,
   Repeat1,
   MoreHorizontal,
-  Download
+  Download,
+  FileAudio,
+  FileText,
+  Image,
+  FileCode
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
@@ -233,12 +243,11 @@ const MusicPlayerPage: React.FC = () => {
     });
   };
 
-  // 下载歌曲
-  const handleDownload = async (track: Track) => {
+  // 下载歌曲（不嵌入元数据）
+  const handleDownloadSong = async (track: Track) => {
     try {
-      toast.info('正在获取下载链接...');
+      toast.info('正在获取歌曲链接...');
       
-      // 获取歌曲URL
       const songData = await fetchMusicApi({ 
         types: 'url', 
         id: track.id, 
@@ -251,15 +260,203 @@ const MusicPlayerPage: React.FC = () => {
         return;
       }
       
-      // 创建临时链接下载
-      const response = await fetch(songData.url);
+      // 直接下载音频文件
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = songData.url;
+      a.download = `${track.name} - ${track.artist.join(',')}.mp3`;
+      
+      document.body.appendChild(a);
+      a.click();
+      
+      setTimeout(() => {
+        document.body.removeChild(a);
+      }, 100);
+      
+      toast.success('开始下载歌曲');
+    } catch (error) {
+      console.error('Download error:', error);
+      toast.error('下载失败: ' + (error instanceof Error ? error.message : '未知错误'));
+    }
+  };
+
+  // 下载歌词
+  const handleDownloadLyrics = async (track: Track) => {
+    try {
+      toast.info('正在获取歌词...');
+      
+      const lyricData = await fetchMusicApi({ 
+        types: 'lyric', 
+        id: track.lyric_id, 
+        source: track.source 
+      });
+      
+      if (!lyricData?.lyric) {
+        toast.error('无法获取歌词');
+        return;
+      }
+      
+      // 创建歌词文件
+      const blob = new Blob([lyricData.lyric], { type: 'text/plain;charset=utf-8' });
+      const url = window.URL.createObjectURL(blob);
+      
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      a.download = `${track.name} - ${track.artist.join(',')}.lrc`;
+      
+      document.body.appendChild(a);
+      a.click();
+      
+      setTimeout(() => {
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      }, 100);
+      
+      toast.success('歌词下载完成');
+    } catch (error) {
+      console.error('Download lyrics error:', error);
+      toast.error('歌词下载失败: ' + (error instanceof Error ? error.message : '未知错误'));
+    }
+  };
+
+  // 下载封面图
+  const handleDownloadCover = async (track: Track) => {
+    try {
+      toast.info('正在获取封面图...');
+      
+      const picData = await fetchMusicApi({ 
+        types: 'pic', 
+        id: track.pic_id, 
+        source: track.source,
+        size: '500'
+      });
+      
+      if (!picData?.url) {
+        toast.error('无法获取封面图');
+        return;
+      }
+      
+      const response = await fetch(picData.url);
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       
       const a = document.createElement('a');
       a.style.display = 'none';
       a.href = url;
-      a.download = `${track.name} - ${track.artist.join(',')}.mp3`;
+      a.download = `${track.name} - ${track.artist.join(',')}.jpg`;
+      
+      document.body.appendChild(a);
+      a.click();
+      
+      setTimeout(() => {
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      }, 100);
+      
+      toast.success('封面图下载完成');
+    } catch (error) {
+      console.error('Download cover error:', error);
+      toast.error('封面图下载失败: ' + (error instanceof Error ? error.message : '未知错误'));
+    }
+  };
+
+  // 下载嵌入元数据的歌曲
+  const handleDownloadWithMetadata = async (track: Track) => {
+    try {
+      // 并行获取所有需要的数据
+      const [songData, picData, lyricData] = await Promise.all([
+        fetchMusicApi({ 
+          types: 'url', 
+          id: track.id, 
+          source: track.source, 
+          br: bitrate 
+        }),
+        fetchMusicApi({ 
+          types: 'pic', 
+          id: track.pic_id, 
+          source: track.source,
+          size: '500'
+        }),
+        fetchMusicApi({ 
+          types: 'lyric', 
+          id: track.lyric_id, 
+          source: track.source 
+        })
+      ]);
+      
+      if (!songData?.url) {
+        toast.error('无法获取下载链接');
+        return;
+      }
+      
+      // 下载音频文件
+      const audioResponse = await fetch(songData.url);
+      if (!audioResponse.ok) {
+        throw new Error('音频文件下载失败');
+      }
+      const audioBlob = await audioResponse.blob();
+      
+      // 检查是否有封面图片
+      let coverBlob: Blob | null = null;
+      if (picData?.url) {
+        try {
+          const coverResponse = await fetch(picData.url);
+          if (coverResponse.ok) {
+            coverBlob = await coverResponse.blob();
+          }
+        } catch (error) {
+          console.warn('封面图片下载失败:', error);
+        }
+      }
+      
+      // 准备表单数据
+      const formData = new FormData();
+      
+      // 判断文件格式
+      const isFlac = songData.url.toLowerCase().includes('.flac') || 
+                     (songData.br && parseInt(songData.br) > 320);
+      const fileExtension = isFlac ? 'flac' : 'mp3';
+      const audioFile = new File([audioBlob], `audio.${fileExtension}`, {
+        type: isFlac ? 'audio/flac' : 'audio/mpeg'
+      });
+      
+      formData.append('audio_file', audioFile);
+      
+      // 添加元数据
+      formData.append('title', track.name);
+      formData.append('artist', track.artist.join(', '));
+      formData.append('album', track.album);
+      
+      // 添加歌词（如果有）
+      if (lyricData?.lyric) {
+        formData.append('lyrics', lyricData.lyric);
+      }
+      
+      // 添加封面（如果有）
+      if (coverBlob) {
+        const coverFile = new File([coverBlob], 'cover.jpg', { type: 'image/jpeg' });
+        formData.append('cover_image', coverFile);
+      }
+      
+      // 调用元数据处理API
+      const metadataResponse = await fetch('http://localhost:8000/api/embed-metadata', {
+        method: 'POST',
+        body: formData
+      });
+      
+      if (!metadataResponse.ok) {
+        throw new Error('元数据处理失败');
+      }
+      
+      // 下载处理后的文件
+      const finalBlob = await metadataResponse.blob();
+      const downloadUrl = window.URL.createObjectURL(finalBlob);
+      
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = downloadUrl;
+      a.download = `${track.name} - ${track.artist.join(',')}.${fileExtension}`;
       
       document.body.appendChild(a);
       a.click();
@@ -267,13 +464,13 @@ const MusicPlayerPage: React.FC = () => {
       // 清理
       setTimeout(() => {
         document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
+        window.URL.revokeObjectURL(downloadUrl);
       }, 100);
       
-      toast.success('开始下载');
+      toast.success('下载完成！音频文件已嵌入歌词和封面');
     } catch (error) {
       console.error('Download error:', error);
-      toast.error('下载失败');
+      toast.error('下载失败: ' + (error instanceof Error ? error.message : '未知错误'));
     }
   };
 
@@ -390,18 +587,37 @@ const MusicPlayerPage: React.FC = () => {
                             
                             {/* Action Buttons */}
                             <div className="flex gap-1">
-                              {/* Download Button */}
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="opacity-0 group-hover:opacity-100 transition-opacity"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDownload(track);
-                                }}
-                              >
-                                <Download className="w-4 h-4" />
-                              </Button>
+                              {/* Download Dropdown */}
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="opacity-0 group-hover:opacity-100 transition-opacity"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <Download className="w-4 h-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                                  <DropdownMenuItem onClick={() => handleDownloadSong(track)}>
+                                    <FileAudio className="mr-2 h-4 w-4" />
+                                    下载歌曲
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleDownloadLyrics(track)}>
+                                    <FileText className="mr-2 h-4 w-4" />
+                                    下载歌词
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleDownloadCover(track)}>
+                                    <Image className="mr-2 h-4 w-4" />
+                                    下载封面
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleDownloadWithMetadata(track)}>
+                                    <FileCode className="mr-2 h-4 w-4" />
+                                    嵌入下载
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
                               
                               {/* Like Button */}
                               <Button
@@ -531,14 +747,35 @@ const MusicPlayerPage: React.FC = () => {
                           {currentTrack.artist.join(', ')}
                         </p>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleDownload(currentTrack)}
-                        title="下载当前歌曲"
-                      >
-                        <Download className="w-4 h-4" />
-                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            title="下载选项"
+                          >
+                            <Download className="w-4 h-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => handleDownloadSong(currentTrack)}>
+                            <FileAudio className="mr-2 h-4 w-4" />
+                            下载歌曲
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleDownloadLyrics(currentTrack)}>
+                            <FileText className="mr-2 h-4 w-4" />
+                            下载歌词
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleDownloadCover(currentTrack)}>
+                            <Image className="mr-2 h-4 w-4" />
+                            下载封面
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleDownloadWithMetadata(currentTrack)}>
+                            <FileCode className="mr-2 h-4 w-4" />
+                            嵌入下载
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                       <Button
                         variant="ghost"
                         size="icon"

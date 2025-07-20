@@ -20,42 +20,143 @@ interface R2File {
   uploaded: string;
   customMetadata?: {
     contentType?: string;
+    originalName?: string;
   };
 }
 
-const getFileType = (contentType: string = ''): FileType => {
-  if (contentType.startsWith('image/')) return 'Image';
-  if (contentType.startsWith('audio/')) return 'Music';
-  if (contentType.startsWith('video/')) return 'Video';
+interface FilesByType {
+  Image: R2File[];
+  Music: R2File[];
+  Video: R2File[];
+  Other: R2File[];
+}
+
+interface LoadingState {
+  Image: boolean;
+  Music: boolean;
+  Video: boolean;
+  Other: boolean;
+}
+
+interface CursorState {
+  Image?: string;
+  Music?: string;
+  Video?: string;
+  Other?: string;
+}
+
+interface HasMoreState {
+  Image: boolean;
+  Music: boolean;
+  Video: boolean;
+  Other: boolean;
+}
+
+const getFileType = (contentType: string = '', fileName: string = ''): FileType => {
+  // 首先尝试根据 contentType 判断
+  if (contentType) {
+    if (contentType.startsWith('image/')) return 'Image';
+    if (contentType.startsWith('audio/')) return 'Music';
+    if (contentType.startsWith('video/')) return 'Video';
+  }
+  
+  // 如果没有 contentType，根据文件扩展名判断
+  const ext = fileName.split('.').pop()?.toLowerCase() || '';
+  
+  // 图片扩展名
+  const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'ico', 'avif'];
+  if (imageExts.includes(ext)) return 'Image';
+  
+  // 音频扩展名
+  const audioExts = ['mp3', 'wav', 'flac', 'aac', 'm4a', 'ogg', 'wma', 'opus', 'ape'];
+  if (audioExts.includes(ext)) return 'Music';
+  
+  // 视频扩展名
+  const videoExts = ['mp4', 'avi', 'mov', 'wmv', 'flv', 'mkv', 'webm', 'm4v', 'mpg', 'mpeg'];
+  if (videoExts.includes(ext)) return 'Video';
+  
   return 'Other';
 };
 
 const CloudflareR2Page: React.FC = () => {
-  const [allFiles, setAllFiles] = useState<R2File[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [filesByType, setFilesByType] = useState<FilesByType>({
+    Image: [],
+    Music: [],
+    Video: [],
+    Other: [],
+  });
+  const [loadingState, setLoadingState] = useState<LoadingState>({
+    Image: false,
+    Music: false,
+    Video: false,
+    Other: false,
+  });
+  const [cursorState, setCursorState] = useState<CursorState>({});
+  const [hasMoreState, setHasMoreState] = useState<HasMoreState>({
+    Image: true,
+    Music: true,
+    Video: true,
+    Other: true,
+  });
   const [isUploading, setIsUploading] = useState(false);
   const [activeFilter, setActiveFilter] = useState<FilterType>('Image');
 
-  const fetchFiles = async () => {
-    setIsLoading(true);
+  const fetchFiles = async (type: FileType, cursor?: string, refresh: boolean = false) => {
+    setLoadingState(prev => ({ ...prev, [type]: true }));
+    
     try {
-      const response = await fetch(`${API_BASE_URL}/`);
+      const params = new URLSearchParams({
+        type: type.toLowerCase(),
+        limit: '50',
+      });
+      
+      if (cursor) {
+        params.append('cursor', cursor);
+      }
+      
+      if (refresh) {
+        params.append('refresh', 'true');
+      }
+      
+      const response = await fetch(`${API_BASE_URL}/?${params}`);
       if (!response.ok) throw new Error('Failed to fetch files.');
+      
       const data = await response.json();
       if (data.success) {
-        setAllFiles(data.files);
+        setFilesByType(prev => ({
+          ...prev,
+          [type]: cursor ? [...prev[type], ...data.files] : data.files,
+        }));
+        
+        setCursorState(prev => ({
+          ...prev,
+          [type]: data.cursor,
+        }));
+        
+        setHasMoreState(prev => ({
+          ...prev,
+          [type]: data.truncated,
+        }));
       } else {
         throw new Error(data.message || 'An unknown error occurred.');
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to load files.');
     } finally {
-      setIsLoading(false);
+      setLoadingState(prev => ({ ...prev, [type]: false }));
     }
   };
 
+  // 加载当前激活类型的文件
   useEffect(() => {
-    fetchFiles();
+    if (activeFilter !== 'All' && filesByType[activeFilter].length === 0 && hasMoreState[activeFilter]) {
+      fetchFiles(activeFilter);
+    }
+  }, [activeFilter]);
+
+  // 初始加载图片
+  useEffect(() => {
+    fetchFiles('Image');
   }, []);
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
@@ -74,7 +175,9 @@ const CloudflareR2Page: React.FC = () => {
       const result = await response.json();
       if (response.ok && result.success) {
         toast.success(`File '${result.originalName}' uploaded successfully!`);
-        fetchFiles(); // Refresh the list
+        // 刷新对应类型的文件列表
+        const fileType = getFileType(result.contentType || '', result.originalName || '');
+        fetchFiles(fileType, undefined, true);
       } else {
         throw new Error(result.message || 'Upload failed.');
       }
@@ -96,7 +199,14 @@ const CloudflareR2Page: React.FC = () => {
       const result = await response.json();
       if (response.ok && result.success) {
         toast.success('File deleted successfully!');
-        setAllFiles(allFiles.filter(file => file.key !== key));
+        // 从所有类型中删除该文件
+        setFilesByType(prev => {
+          const newState = { ...prev };
+          Object.keys(newState).forEach(type => {
+            newState[type as FileType] = newState[type as FileType].filter(file => file.key !== key);
+          });
+          return newState;
+        });
       } else {
         throw new Error(result.message || 'Deletion failed.');
       }
@@ -110,18 +220,31 @@ const CloudflareR2Page: React.FC = () => {
     toast.success('URL copied to clipboard!');
   };
 
-  const filteredFiles = useMemo(() => {
-    if (activeFilter === 'All') return allFiles;
-    return allFiles.filter(file => getFileType(file.customMetadata?.contentType) === activeFilter);
-  }, [allFiles, activeFilter]);
+  const currentFiles = useMemo(() => {
+    if (activeFilter === 'All') {
+      // 合并所有类型的文件
+      return Object.values(filesByType).flat();
+    }
+    return filesByType[activeFilter];
+  }, [filesByType, activeFilter]);
+
+  const isLoading = activeFilter === 'All' 
+    ? Object.values(loadingState).some(loading => loading)
+    : loadingState[activeFilter];
+
+  const loadMore = () => {
+    if (activeFilter !== 'All' && hasMoreState[activeFilter] && !loadingState[activeFilter]) {
+      fetchFiles(activeFilter, cursorState[activeFilter]);
+    }
+  };
 
   const renderContent = () => {
-    if (isLoading) {
+    if (isLoading && currentFiles.length === 0) {
       return <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-48 w-full" />)}
       </div>;
     }
-    if (filteredFiles.length === 0) {
+    if (currentFiles.length === 0) {
       return <div className="text-center py-12 text-gray-500">No files found for this category.</div>;
     }
 
@@ -129,7 +252,7 @@ const CloudflareR2Page: React.FC = () => {
 
     if (isCardView) {
       return <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-        {filteredFiles.map(file => (
+        {currentFiles.map(file => (
           <ContextMenu key={file.key}>
             <ContextMenuTrigger>
               <div className="group border rounded-lg overflow-hidden cursor-pointer">
@@ -170,11 +293,11 @@ const CloudflareR2Page: React.FC = () => {
     }
 
     return <div className="space-y-2">
-      {filteredFiles.map(file => (
+      {currentFiles.map(file => (
         <div key={file.key} className="flex items-center justify-between p-2 border rounded-lg hover:bg-gray-50">
           <div className="flex items-center gap-4 flex-1 min-w-0">
             {activeFilter === 'Music' ? <Music className="h-5 w-5 text-blue-500" /> : <FileIcon className="h-5 w-5 text-gray-500" />}
-            <span className="truncate font-mono text-sm">{file.key}</span>
+            <span className="truncate font-mono text-sm">{file.customMetadata?.originalName || file.key}</span>
           </div>
           {activeFilter === 'Music' && (
             <audio controls src={file.url} className="h-8 mx-4" />
@@ -226,7 +349,20 @@ const CloudflareR2Page: React.FC = () => {
         <FilterButton filter="Other"><FileIcon className="mr-2 h-4 w-4" />Other</FilterButton>
       </div>
 
-      <div>{renderContent()}</div>
+      <div>
+        {renderContent()}
+        {activeFilter !== 'All' && hasMoreState[activeFilter] && currentFiles.length > 0 && (
+          <div className="flex justify-center mt-6">
+            <Button 
+              onClick={loadMore}
+              disabled={loadingState[activeFilter]}
+              variant="outline"
+            >
+              {loadingState[activeFilter] ? 'Loading...' : 'Load More'}
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 };
