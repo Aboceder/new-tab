@@ -165,7 +165,60 @@ const CloudflareR2Page: React.FC = () => {
     
     setIsUploading(true);
     const formData = new FormData();
-    formData.append('file', file);
+    
+    // 判断文件类型并决定如何处理文件名
+    const fileType = getFileType(file.type, file.name);
+    let uploadFile = file;
+    
+    // 如果是歌词文件，重命名到 lyrics/ 目录
+    if (file.name.endsWith('.lrc') || file.name.endsWith('.txt')) {
+      const timestamp = Date.now();
+      const newFileName = `lyrics/manual_${timestamp}.lrc`;
+      uploadFile = new File([file], newFileName, { type: file.type || 'text/plain' });
+    }
+    // 如果是音乐文件，准备元数据
+    else if (fileType === 'Music') {
+      // 从文件名解析歌曲信息
+      const nameWithoutExt = file.name.replace(/\.(mp3|flac|m4a|wav)$/i, '');
+      const parts = nameWithoutExt.split('-').map(p => p.trim());
+      
+      let name = nameWithoutExt;
+      let artist = ['未知歌手'];
+      let album = '未知专辑';
+      
+      if (parts.length >= 3) {
+        name = parts[0];
+        artist = parts[1].split(/[,，、&]/).map(a => a.trim()).filter(Boolean);
+        album = parts.slice(2).join('-');
+      } else if (parts.length === 2) {
+        name = parts[0];
+        artist = parts[1].split(/[,，、&]/).map(a => a.trim()).filter(Boolean);
+      }
+      
+      // 准备元数据
+      const metadata = {
+        originalName: file.name,
+        name: name,
+        artist: artist,
+        album: album,
+        uploadedAt: new Date().toISOString()
+      };
+      
+      // 添加元数据到 formData
+      formData.append('originalName', file.name);
+      formData.append('metadata', JSON.stringify(metadata));
+      
+      // 将每个元数据字段单独传递
+      Object.entries(metadata).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          formData.append(`customMetadata[${key}]`, 
+            typeof value === 'object' ? JSON.stringify(value) : String(value)
+          );
+        }
+      });
+    }
+    
+    formData.append('file', uploadFile);
 
     try {
       const response = await fetch(`${API_BASE_URL}/upload`, {
@@ -174,10 +227,10 @@ const CloudflareR2Page: React.FC = () => {
       });
       const result = await response.json();
       if (response.ok && result.success) {
-        toast.success(`File '${result.originalName}' uploaded successfully!`);
+        toast.success(`File '${file.name}' uploaded successfully!`);
         // 刷新对应类型的文件列表
-        const fileType = getFileType(result.contentType || '', result.originalName || '');
-        fetchFiles(fileType, undefined, true);
+        const uploadedFileType = getFileType(result.contentType || '', result.originalName || '');
+        fetchFiles(uploadedFileType, undefined, true);
       } else {
         throw new Error(result.message || 'Upload failed.');
       }
