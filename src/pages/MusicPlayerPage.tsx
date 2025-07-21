@@ -1134,9 +1134,11 @@ const MusicPlayerPage: React.FC = () => {
   };
 
   const activeLyricIndex = useMemo(() => {
+    // 添加0.5秒的时间偏移，让歌词提前显示
+    const adjustedProgress = progress + 0.5;
     return currentTrackDetails.lyric?.findIndex((line, i) => {
       const nextLine = currentTrackDetails.lyric?.[i + 1];
-      return progress >= line.time && (nextLine ? progress < nextLine.time : true);
+      return adjustedProgress >= line.time && (nextLine ? adjustedProgress < nextLine.time : true);
     }) ?? -1;
   }, [progress, currentTrackDetails.lyric]);
 
