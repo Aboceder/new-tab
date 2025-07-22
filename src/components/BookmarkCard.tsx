@@ -167,6 +167,8 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
     prevProps.bookmark.id === nextProps.bookmark.id &&
     prevProps.bookmark.title === nextProps.bookmark.title &&
     prevProps.bookmark.url === nextProps.bookmark.url &&
+    prevProps.isDragging === nextProps.isDragging &&
+    prevProps.draggable === nextProps.draggable &&
     // 检查是否收藏状态改变
     FavoriteService.isFavorite(prevProps.bookmark.id) === FavoriteService.isFavorite(nextProps.bookmark.id)
   );

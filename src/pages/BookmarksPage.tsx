@@ -608,8 +608,8 @@ const BookmarksPage: React.FC = () => {
                           setDragOverBookmark(null);
                         }}
                       >
-                        {dragOverBookmark === bookmark.id && (
-                          <div className="absolute inset-0 border-2 border-primary rounded-lg pointer-events-none z-10" />
+                        {dragOverBookmark === bookmark.id && draggedBookmark && (
+                          <div className="absolute inset-0 border-2 border-primary rounded-lg pointer-events-none z-10 animate-pulse" />
                         )}
                         <BookmarkCard
                           bookmark={bookmark}
@@ -657,8 +657,8 @@ const BookmarksPage: React.FC = () => {
                     setDragOverBookmark(null);
                   }}
                 >
-                  {dragOverBookmark === bookmark.id && (
-                    <div className="absolute inset-0 border-2 border-primary rounded-lg pointer-events-none z-10" />
+                  {dragOverBookmark === bookmark.id && draggedBookmark && (
+                    <div className="absolute inset-0 border-2 border-primary rounded-lg pointer-events-none z-10 animate-pulse" />
                   )}
                   <BookmarkCard
                     bookmark={bookmark}

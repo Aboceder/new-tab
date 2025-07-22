@@ -57,6 +57,11 @@ export class FavoriteOrderService {
       order.push(targetId);
     }
     
+    // 如果拖动的书签和目标书签是同一个，不需要更新
+    if (draggedId === targetId) {
+      return false;
+    }
+    
     const draggedIndex = order.indexOf(draggedId);
     const targetIndex = order.indexOf(targetId);
 
@@ -67,7 +72,7 @@ export class FavoriteOrderService {
     // 移除拖动的项
     order.splice(draggedIndex, 1);
 
-    // 计算新位置
+    // 重新计算目标位置的索引（因为数组已经改变）
     let newIndex = order.indexOf(targetId);
     if (position === 'after') {
       newIndex += 1;
@@ -76,6 +81,16 @@ export class FavoriteOrderService {
     // 插入到新位置
     order.splice(newIndex, 0, draggedId);
     this.saveOrder(order);
+    
+    console.log('Updated order:', {
+      draggedId,
+      targetId,
+      position,
+      oldIndex: draggedIndex,
+      newIndex,
+      order
+    });
+    
     return true;
   }
 
