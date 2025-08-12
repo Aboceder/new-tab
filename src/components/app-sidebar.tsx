@@ -1,11 +1,11 @@
 import * as React from "react"
 import {
   AudioWaveform,
-  BookOpen,
   Bookmark,
   Command,
   GalleryVerticalEnd,
   Settings2,
+  KeyRound,
 } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
@@ -54,27 +54,9 @@ const data = {
       icon: AudioWaveform,
     },
     {
-      title: "Documentation",
-      url: "#",
-      icon: BookOpen,
-      items: [
-        {
-          title: "Introduction",
-          url: "#",
-        },
-        {
-          title: "Get Started",
-          url: "#",
-        },
-        {
-          title: "Tutorials",
-          url: "#",
-        },
-        {
-          title: "Changelog",
-          url: "#",
-        },
-      ],
+      title: "API Key 检测",
+      url: "/api-key-checker",
+      icon: KeyRound,
     },
     {
       title: "Settings",
