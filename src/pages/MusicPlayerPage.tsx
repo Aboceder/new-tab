@@ -73,9 +73,9 @@ const MUSIC_SOURCES = [
 
 // 音质配置
 const BITRATE_OPTIONS = [
-  { value: '128', label: '标准音质 (128k)' },
-  { value: '192', label: '较高音质 (192k)' },
-  { value: '320', label: '高音质 (320k)' },
+  { value: '128', label: '标准音质' },
+  { value: '192', label: '较高音质' },
+  { value: '320', label: '高音质' },
   { value: '999', label: '无损音质' },
 ];
 
@@ -84,8 +84,8 @@ const MusicPlayerPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [source, setSource] = useState('r2');
   const [bitrate, setBitrate] = useState(() => {
-    // 从 localStorage 读取保存的音质设置，如果没有则默认为 320k
-    return localStorage.getItem('music-player-bitrate') || '320';
+    // 从 localStorage 读取保存的音质设置，如果没有则默认为 999k
+    return localStorage.getItem('music-player-bitrate') || '999';
   });
   const [searchResults, setSearchResults] = useState<Track[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -149,7 +149,7 @@ const MusicPlayerPage: React.FC = () => {
           return;
         }
         
-        const data = await fetchMusicApi({ types: 'search', source, name: searchTerm });
+        const data = await fetchMusicApi({ types: 'search', source, name: searchTerm ,count:'50'});
         if (data && Array.isArray(data)) {
           setSearchResults(data);
         } else {
@@ -276,15 +276,15 @@ const MusicPlayerPage: React.FC = () => {
 
   // Handle play mode cycling
   const handlePlayModeToggle = () => {
-    const modes: ('loop' | 'single' | 'shuffle')[] = ['loop', 'single', 'shuffle'];
+    const modes: ('shuffle' | 'single' | 'loop')[] = ['shuffle', 'single', 'loop'];
     const currentIndex = modes.indexOf(playMode);
     const nextMode = modes[(currentIndex + 1) % modes.length];
     setPlayMode(nextMode);
     // Show toast notification for play mode change
     const modeNames = {
-      'loop': '循环播放',
+      'shuffle': '随机播放',
       'single': '单曲循环',
-      'shuffle': '随机播放'
+      'loop': '循环播放'
     };
     toast.info(`切换到${modeNames[nextMode]}模式`);
   };
