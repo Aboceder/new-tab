@@ -1152,7 +1152,7 @@ const MusicPlayerPage: React.FC = () => {
   return (
     <div className="absolute inset-0 flex flex-col bg-background">
         {/* Split View: Search/Playlist and Now Playing */}
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-[600px_1fr] xl:grid-cols-[650px_1fr] min-h-0">
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 min-h-0">
             
             {/* Left Sidebar: Search & Playlist */}
             <div className="border-r bg-muted/5 flex flex-col overflow-hidden h-full">
@@ -1247,8 +1247,10 @@ const MusicPlayerPage: React.FC = () => {
                               )}>
                                 {track.name}
                               </p>
-                              <p className="text-sm text-muted-foreground truncate">
-                                {track.artist.join(', ')} · {track.album}
+                              <p className="text-sm text-muted-foreground truncate" title={`${track.artist.join(', ')} · ${track.album}`}>
+                                <span className="truncate inline-block max-w-[60%] align-bottom">{track.artist.join(', ')}</span>
+                                <span className="mx-1">·</span>
+                                <span className="truncate inline-block max-w-[35%] align-bottom">{track.album}</span>
                               </p>
                             </div>
                             
