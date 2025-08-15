@@ -449,6 +449,11 @@ const BookmarksPage: React.FC = () => {
                 onChange={(e) => handleSearch(e.target.value)}
                 className="pl-12 pr-12 h-12 text-base rounded-full border focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary/50 transition-all"
                 onKeyDown={(e) => {
+                  // 检查是否正在使用输入法（composition状态）
+                  if (e.nativeEvent.isComposing || e.key === 'Process') {
+                    return;
+                  }
+                  
                   if (e.key === 'Enter') {
                     handleGoogleSearch();
                   } else if (e.key === 'Escape') {
