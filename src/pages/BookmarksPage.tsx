@@ -146,7 +146,7 @@ const BookmarksPage: React.FC = () => {
   // Google搜索
   const handleGoogleSearch = () => {
     if (searchQuery.trim()) {
-      window.open(`https://www.google.com/search?q=${encodeURIComponent(searchQuery)}`, '_blank');
+      window.location.href = `https://www.google.com/search?q=${encodeURIComponent(searchQuery)}`;
       clearSearch(); // 清空搜索框
     }
   };
@@ -274,9 +274,9 @@ const BookmarksPage: React.FC = () => {
   // 处理书签点击
   const handleBookmarkClick = useCallback((bookmark: BookmarkItem) => {
     if (typeof chrome !== 'undefined' && chrome.tabs) {
-      chrome.tabs.create({ url: bookmark.url });
+      chrome.tabs.update({ url: bookmark.url });
     } else {
-      window.open(bookmark.url, '_blank');
+      window.location.href = bookmark.url;
     }
     // 如果是搜索状态，清空搜索框
     if (searchQuery) {

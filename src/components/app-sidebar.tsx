@@ -5,7 +5,6 @@ import {
   Command,
   GalleryVerticalEnd,
   Settings2,
-  KeyRound,
 } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
@@ -47,16 +46,6 @@ const data = {
       title: "Cloudflare",
       url: "/cloudflare",
       icon: GalleryVerticalEnd,
-    },
-    {
-      title: "Music Player",
-      url: "/music-player",
-      icon: AudioWaveform,
-    },
-    {
-      title: "API Key 检测",
-      url: "/api-key-checker",
-      icon: KeyRound,
     },
     {
       title: "Settings",
