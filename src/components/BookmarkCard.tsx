@@ -111,7 +111,7 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
           draggable={draggable}
           onDragStart={draggable ? handleDragStart : undefined}
           onDragEnd={draggable ? handleDragEnd : undefined}
-          title={bookmark.url}
+          title={`${bookmark.title}\n${new URL(bookmark.url).hostname}`}
         >
           <div
             className={cn(
@@ -126,7 +126,7 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
               fallbackClassName="h-7 w-7 text-muted-foreground"
             />
           </div>
-          <h3 className="mt-2.5 w-full px-1 text-center text-[13px] leading-snug line-clamp-2 text-foreground/75 transition-colors group-hover:text-foreground">
+          <h3 className="mt-2.5 w-full px-1 text-center text-[13px] leading-snug truncate text-foreground/75 transition-colors group-hover:text-foreground">
             {bookmark.title}
           </h3>
         </div>
