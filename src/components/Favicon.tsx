@@ -26,7 +26,7 @@ const Favicon: React.FC<FaviconProps> = ({ url, className = "h-8 w-8", fallbackC
           setSrc(favicon);
           setLoading(false);
         }
-      } catch (err) {
+      } catch {
         if (mounted) {
           setError(true);
           setLoading(false);

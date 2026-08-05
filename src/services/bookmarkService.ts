@@ -1,8 +1,5 @@
 import type { ChromeBookmark, BookmarkFolder, BookmarkItem } from '@/types/chrome-bookmarks';
 
-// 声明全局chrome变量
-declare const chrome: any;
-
 export class BookmarkService {
   // 获取所有书签
   static async getAllBookmarks(): Promise<ChromeBookmark[]> {
