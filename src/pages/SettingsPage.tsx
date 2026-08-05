@@ -3,11 +3,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Palette, Database, Trash2, Sun, Moon, Monitor } from 'lucide-react';
+import { Palette, Sun, Moon, Monitor } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { applyPrimaryColor, applyThemeMode, getThemeMode, type ThemeMode } from '@/lib/theme';
-import { BookmarkService } from '@/services/bookmarkService';
-import FaviconService from '@/services/faviconService';
 
 // 预设的主题色
 const presetColors = [
@@ -26,8 +24,6 @@ const presetColors = [
 const SettingsPage: React.FC = () => {
   const [primaryHue, setPrimaryHue] = useState('');
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => getThemeMode());
-  const [isCleaningCache, setIsCleaningCache] = useState(false);
-  const [cacheStats, setCacheStats] = useState<{ count: number; sizeInKB: string } | null>(null);
 
   // 切换明暗模式
   const handleModeChange = (mode: ThemeMode) => {
@@ -52,41 +48,7 @@ const SettingsPage: React.FC = () => {
     if (savedColor !== null) {
       applyThemeColorFromCSS(savedColor, false); // 不显示 toast
     }
-    // 初始化时获取缓存统计
-    updateCacheStats();
   }, []);
-
-  // 更新缓存统计信息
-  const updateCacheStats = () => {
-    const stats = FaviconService.getCacheStats();
-    setCacheStats(stats);
-  };
-
-  // 重新加载图标并清理未使用的缓存
-  const handleReloadAndCleanupCache = async () => {
-    setIsCleaningCache(true);
-    try {
-      // 获取所有书签URL
-      const allBookmarks = await BookmarkService.getAllBookmarkItems();
-      const allUrls = allBookmarks.map(bookmark => bookmark.url);
-
-      // 清理未引用的缓存
-      await FaviconService.cleanupUnreferencedCache(allUrls);
-
-      // 预加载所有书签的图标（强制重新获取）
-      await FaviconService.preloadFavicons(allUrls, true);
-
-      // 更新缓存统计信息
-      updateCacheStats();
-
-      toast.success('已重新加载图标并清理未使用的缓存');
-    } catch (error) {
-      console.error('Failed to reload favicons and cleanup cache:', error);
-      toast.error('重新加载图标失败');
-    } finally {
-      setIsCleaningCache(false);
-    }
-  };
 
   return (
     <div className="container mx-auto py-8 px-4 max-w-4xl">
@@ -212,49 +174,6 @@ const SettingsPage: React.FC = () => {
                 </div>
               </div>
             </div>
-          </CardContent>
-        </Card>
-
-        {/* 图标缓存管理 */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Database className="w-5 h-5" />
-              图标缓存管理
-            </CardTitle>
-            <CardDescription>
-              管理书签网站的图标缓存，清理未使用的缓存以释放存储空间
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {cacheStats && (
-              <div className="p-4 rounded-lg border bg-muted/50">
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <p className="text-muted-foreground">缓存数量</p>
-                    <p className="text-lg font-semibold">{cacheStats.count} 个</p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">占用空间</p>
-                    <p className="text-lg font-semibold">{cacheStats.sizeInKB} KB</p>
-                  </div>
-                </div>
-              </div>
-            )}
-            
-            <Button 
-              className="w-full" 
-              variant="outline"
-              disabled={isCleaningCache}
-              onClick={handleReloadAndCleanupCache}
-            >
-              <Trash2 className="w-4 h-4 mr-2" />
-              {isCleaningCache ? '正在处理...' : '重新加载图标并清理未使用的缓存'}
-            </Button>
-            
-            <p className="text-xs text-muted-foreground text-center">
-              重新获取所有书签的图标，并清理不再被引用的缓存
-            </p>
           </CardContent>
         </Card>
 

@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { BookmarkService } from '@/services/bookmarkService';
 import type { BookmarkFolder, BookmarkItem } from '@/types/chrome-bookmarks';
 import { cn } from '@/lib/utils';
-import FaviconService from '@/services/faviconService';
 import { FavoriteService } from '@/services/favoriteService';
 import { toast } from '@/lib/toast';
 import EditBookmarkDialog from '@/components/EditBookmarkDialog';
@@ -197,8 +196,6 @@ const BookmarksPage: React.FC = () => {
     if (typeof chrome !== 'undefined' && chrome.bookmarks) {
       try {
         await chrome.bookmarks.remove(bookmark.id);
-        // 删除对应的favicon缓存
-        FaviconService.removeCacheForUrl(bookmark.url);
         
         // 从收藏中移除（如果存在）
         if (FavoriteService.isFavorite(bookmark.id)) {

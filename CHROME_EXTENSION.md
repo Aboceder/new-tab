@@ -6,18 +6,18 @@
 
 1. 首先安装依赖（如果还没安装）：
    ```bash
-   npm install
+   pnpm install
    ```
 
 2. 构建扩展：
    ```bash
-   npm run build:extension
+   pnpm build
    ```
    
    这将会：
    - 编译TypeScript代码
    - 构建React应用
-   - 将manifest.json复制到dist目录
+   - 将manifest.json复制到dist目录（由 vite 插件自动完成）
 
 3. 构建完成后，`dist`目录将包含所有扩展所需的文件。
 
@@ -39,12 +39,13 @@
 
 1. 运行开发服务器：
    ```bash
-   npm run dev
+   pnpm dev
    ```
 
 2. 在 http://localhost:5173 预览你的应用
 
-3. 修改代码后，重新运行 `npm run build:extension` 并在Chrome扩展页面点击刷新按钮
+3. 修改代码后，重新运行 `pnpm build` 并在Chrome扩展页面点击刷新按钮。
+   注意：如果修改了 manifest.json（如新增权限），必须重新构建并在 chrome://extensions 点击扩展的刷新按钮才会生效，仅刷新页面不够。
 
 ## 注意事项
 
