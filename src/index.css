@@ -99,6 +99,11 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  /* Tailwind 4 preflight 将按钮默认光标改为 default，恢复手型 */
+  button:not(:disabled) {
+    cursor: pointer;
+  }
 }
 
 @layer utilities {
