@@ -1,6 +1,5 @@
 import React from 'react';
 import { Pencil, Trash2, Heart } from 'lucide-react';
-import { Card } from '@/components/ui/card';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -102,37 +101,35 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
   return (
     <ContextMenu>
       <ContextMenuTrigger>
-        <Card
+        <div
           className={cn(
-            "group relative h-30 p-4 cursor-pointer border-border/70 shadow-none",
-            "transition-[border-color,box-shadow,opacity] duration-200",
-            isDragging
-              ? "opacity-50"
-              : "hover:border-foreground/25 hover:shadow-[0_10px_30px_-12px_rgb(0_0_0/0.18)]"
+            "group relative flex h-full cursor-pointer flex-col items-center select-none",
+            "transition-opacity duration-200",
+            isDragging && "opacity-50"
           )}
           onClick={() => onClick(bookmark)}
           draggable={draggable}
           onDragStart={draggable ? handleDragStart : undefined}
           onDragEnd={draggable ? handleDragEnd : undefined}
+          title={bookmark.url}
         >
-          <div className="h-full flex flex-col items-center justify-center text-center gap-2">
-            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-muted/70 transition-colors group-hover:bg-muted">
-              <Favicon
-                url={bookmark.url}
-                className="h-5 w-5"
-                fallbackClassName="h-5 w-5 text-muted-foreground"
-              />
-            </div>
-            <div className="min-h-0">
-              <h3 className="font-medium text-sm line-clamp-1 leading-tight transition-colors group-hover:text-primary">
-                {bookmark.title}
-              </h3>
-              <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground/70 line-clamp-1">
-                {new URL(bookmark.url).hostname}
-              </p>
-            </div>
+          <div
+            className={cn(
+              "flex h-16 w-16 items-center justify-center rounded-2xl border border-border/60 bg-card shadow-sm",
+              "transition-all duration-200",
+              "group-hover:-translate-y-1 group-hover:border-border group-hover:shadow-lg group-hover:shadow-foreground/10"
+            )}
+          >
+            <Favicon
+              url={bookmark.url}
+              className="h-7 w-7"
+              fallbackClassName="h-7 w-7 text-muted-foreground"
+            />
           </div>
-        </Card>
+          <h3 className="mt-2.5 w-full px-1 text-center text-[13px] leading-snug line-clamp-2 text-foreground/75 transition-colors group-hover:text-foreground">
+            {bookmark.title}
+          </h3>
+        </div>
       </ContextMenuTrigger>
       <ContextMenuContent>
         <ContextMenuItem

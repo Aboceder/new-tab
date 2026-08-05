@@ -446,7 +446,7 @@ const BookmarksPage: React.FC = () => {
                 placeholder="搜索书签或输入关键词..."
                 value={searchQuery}
                 onChange={(e) => handleSearch(e.target.value)}
-                className="pl-12 pr-12 h-12 text-base rounded-full border focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary/50 transition-all"
+                className="pl-12 pr-12 h-12 text-base rounded-2xl border-border/70 bg-card shadow-sm focus-visible:shadow-md focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary/50 transition-all"
                 onKeyDown={(e) => {
                   // 检查是否正在使用输入法（composition状态）
                   if (e.nativeEvent.isComposing || e.key === 'Process') {
@@ -560,7 +560,7 @@ const BookmarksPage: React.FC = () => {
             // 搜索结果视图
             <div 
               key="search-results"
-              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5 animate-in fade-in duration-700"
+              className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-x-4 gap-y-8 animate-in fade-in duration-700"
             >
               {displayBookmarks.map((bookmark) => (
                 <BookmarkCard
@@ -597,7 +597,7 @@ const BookmarksPage: React.FC = () => {
                   )}
                   
                   {/* 该分组的书签 */}
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-x-4 gap-y-8">
                     {group.bookmarks.sort((a, b) => (a.index || 0) - (b.index || 0)).map((bookmark) => (
                       <div
                         key={bookmark.id}
@@ -620,7 +620,7 @@ const BookmarksPage: React.FC = () => {
                         }}
                       >
                         {dragOverBookmark === bookmark.id && draggedBookmark && (
-                          <div className="absolute inset-0 border-2 border-primary rounded-lg pointer-events-none z-10 animate-pulse" />
+                          <div className="absolute inset-0 border-2 border-primary rounded-2xl pointer-events-none z-10 animate-pulse" />
                         )}
                         <BookmarkCard
                           bookmark={bookmark}
@@ -645,7 +645,7 @@ const BookmarksPage: React.FC = () => {
             // 收藏视图 - 支持拖拽排序
             <div 
               key="favorites"
-              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5 animate-in fade-in duration-700"
+              className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-x-4 gap-y-8 animate-in fade-in duration-700"
             >
               {displayBookmarks.map((bookmark) => (
                 <div
@@ -669,7 +669,7 @@ const BookmarksPage: React.FC = () => {
                   }}
                 >
                   {dragOverBookmark === bookmark.id && draggedBookmark && (
-                    <div className="absolute inset-0 border-2 border-primary rounded-lg pointer-events-none z-10 animate-pulse" />
+                    <div className="absolute inset-0 border-2 border-primary rounded-2xl pointer-events-none z-10 animate-pulse" />
                   )}
                   <BookmarkCard
                     bookmark={bookmark}
@@ -690,7 +690,9 @@ const BookmarksPage: React.FC = () => {
           ) : (
             // 空状态
             <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-              <Bookmark className="h-12 w-12 mb-4 opacity-50" />
+              <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-border/60 bg-card shadow-sm">
+                <Bookmark className="h-7 w-7 opacity-60" />
+              </div>
               <p className="text-lg font-medium">
                 {searchQuery ? '没有找到匹配的书签' : (!selectedFolder ? '暂无收藏的书签' : '该文件夹暂无书签')}
               </p>
