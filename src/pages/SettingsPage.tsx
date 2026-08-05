@@ -3,8 +3,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Palette, Database, Trash2 } from 'lucide-react';
+import { Palette, Database, Trash2, Sun, Moon, Monitor } from 'lucide-react';
 import { toast } from '@/lib/toast';
+import { applyPrimaryColor, applyThemeMode, getThemeMode, type ThemeMode } from '@/lib/theme';
 import { BookmarkService } from '@/services/bookmarkService';
 import FaviconService from '@/services/faviconService';
 
@@ -24,47 +25,20 @@ const presetColors = [
 
 const SettingsPage: React.FC = () => {
   const [primaryHue, setPrimaryHue] = useState('');
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => getThemeMode());
   const [isCleaningCache, setIsCleaningCache] = useState(false);
   const [cacheStats, setCacheStats] = useState<{ count: number; sizeInKB: string } | null>(null);
 
-  // 从 CSS 变量读取当前主题色
-  useEffect(() => {
-    const root = document.documentElement;
-    const computedStyle = getComputedStyle(root);
-    const primaryColor = computedStyle.getPropertyValue('--primary').trim();
-    
-    // 简单解析 oklch 颜色值获取色相
-    // oklch(0.922 0 0) or oklch(0.488 0.243 264.376)
-    const match = primaryColor.match(/oklch\([^)]+\s+[^)]+\s+([0-9.]+)\)/);
-    if (match) {
-      // 不再使用 hue，而是保存整个颜色值
-    }
-  }, []);
+  // 切换明暗模式
+  const handleModeChange = (mode: ThemeMode) => {
+    setThemeMode(mode);
+    applyThemeMode(mode);
+  };
 
   // 应用主题色
   const applyThemeColorFromCSS = (color: string, showToast: boolean = true) => {
-    const root = document.documentElement;
-
-    root.style.setProperty('--primary', color);
-    root.style.setProperty('--primary-foreground', '#ffffff');
-
+    applyPrimaryColor(color);
     setPrimaryHue(color);
-
-    // 更新 dark 模式颜色
-    const darkModeStyles = document.querySelector('style#theme-colors') || document.createElement('style');
-    darkModeStyles.id = 'theme-colors';
-    darkModeStyles.textContent = `
-      .dark {
-        --primary: ${color};
-        --primary-foreground: #000000;
-      }
-    `;
-    if (!document.querySelector('style#theme-colors')) {
-      document.head.appendChild(darkModeStyles);
-    }
-
-    // 保存到 localStorage
-    localStorage.setItem('theme-primary-hue', color);
 
     if (showToast) {
       toast.success('主题色已更新');
@@ -122,6 +96,38 @@ const SettingsPage: React.FC = () => {
       </div>
 
       <div className="space-y-6">
+        {/* 外观模式卡片 */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sun className="w-5 h-5" />
+              外观模式
+            </CardTitle>
+            <CardDescription>
+              选择浅色、深色，或跟随系统设置
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex gap-2">
+              {([
+                { mode: 'light' as ThemeMode, label: '浅色', icon: Sun },
+                { mode: 'dark' as ThemeMode, label: '深色', icon: Moon },
+                { mode: 'system' as ThemeMode, label: '跟随系统', icon: Monitor },
+              ]).map(({ mode, label, icon: Icon }) => (
+                <Button
+                  key={mode}
+                  variant={themeMode === mode ? 'default' : 'outline'}
+                  className="flex-1"
+                  onClick={() => handleModeChange(mode)}
+                >
+                  <Icon className="w-4 h-4 mr-2" />
+                  {label}
+                </Button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
         {/* 主题设置卡片 */}
         <Card>
           <CardHeader>

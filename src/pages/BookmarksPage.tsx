@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Search, Bookmark, ChevronRight, Folder } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Clock } from '@/components/Clock';
 import { BookmarkService } from '@/services/bookmarkService';
 import type { BookmarkFolder, BookmarkItem } from '@/types/chrome-bookmarks';
 import { cn } from '@/lib/utils';
@@ -437,7 +437,12 @@ const BookmarksPage: React.FC = () => {
     <div className="h-screen flex flex-col">
       {/* 固定的顶部区域 */}
       <div className="flex-shrink-0 bg-background sticky top-0 z-20">
-        <div className="container mx-auto px-6 pt-6 max-w-7xl">
+        <div className="container mx-auto px-6 pt-10 max-w-7xl">
+          {/* 时钟 */}
+          <div className="mb-8">
+            <Clock />
+          </div>
+
           {/* 搜索栏 */}
           <div className="mb-6">
             <div className="relative max-w-2xl mx-auto">
@@ -474,17 +479,17 @@ const BookmarksPage: React.FC = () => {
 
           {/* 文件夹标签 */}
           {!searchQuery && (
-            <div className="pb-4">
-              <div 
+            <div className="pb-2">
+              <div
                 ref={tagContainerRef}
                 className="overflow-x-auto overflow-y-hidden scrollbar-hide">
-                <div className="flex gap-2">
+                <div className="flex justify-center">
                   {/* 喜欢标签 */}
-                  <div
+                  <button
                     className={cn(
-                      "cursor-pointer flex-shrink-0 py-1.5 px-3 rounded-md border transition-all",
-                      !selectedFolder ? "bg-primary text-primary-foreground shadow-md" : "hover:bg-accent",
-                      dragOverFolder === 'favorites' && "bg-primary/20 border-primary text-primary"
+                      "group relative flex-shrink-0 px-3 py-2 transition-colors",
+                      !selectedFolder ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                      dragOverFolder === 'favorites' && "text-primary"
                     )}
                     onClick={() => setSelectedFolder(null)}
                     onDragOver={(e) => {
@@ -501,36 +506,43 @@ const BookmarksPage: React.FC = () => {
                       setDragOverFolder(null);
                     }}
                   >
-                    <Heart className="h-4 w-4" />
-                  </div>
-                  
+                    <Heart className={cn("h-4 w-4", !selectedFolder && "fill-current")} />
+                    <span className={cn(
+                      "absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-primary transition-opacity",
+                      !selectedFolder ? "opacity-100" : "opacity-0 group-hover:opacity-30"
+                    )} />
+                  </button>
+
                   {/* 文件夹标签 */}
                   {folders.map((folder) => (
-                      <Badge
-                        key={folder.id}
-                        variant={selectedFolder === folder.id ? 'default' : 'outline'}
-                        className={cn(
-                          "cursor-pointer flex-shrink-0 py-1.5 px-3 transition-all",
-                          selectedFolder === folder.id && "shadow-md",
-                          dragOverFolder === folder.id && "bg-primary/20 border-primary text-primary"
-                        )}
-                        onClick={() => setSelectedFolder(folder.id)}
-                        onDragOver={(e) => {
-                          e.preventDefault();
-                          setDragOverFolder(folder.id);
-                        }}
-                        onDragLeave={() => setDragOverFolder(null)}
-                        onDrop={(e) => {
-                          e.preventDefault();
-                          const bookmarkId = e.dataTransfer.getData('bookmarkId');
-                          if (bookmarkId) {
-                            handleMoveBookmarkToFolder(bookmarkId, folder.id);
-                          }
-                          setDragOverFolder(null);
-                        }}
-                      >
-                        {folder.title}
-                      </Badge>
+                    <button
+                      key={folder.id}
+                      className={cn(
+                        "group relative flex-shrink-0 px-3 py-2 text-sm transition-colors",
+                        selectedFolder === folder.id ? "text-foreground font-medium" : "text-muted-foreground hover:text-foreground",
+                        dragOverFolder === folder.id && "text-primary"
+                      )}
+                      onClick={() => setSelectedFolder(folder.id)}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setDragOverFolder(folder.id);
+                      }}
+                      onDragLeave={() => setDragOverFolder(null)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        const bookmarkId = e.dataTransfer.getData('bookmarkId');
+                        if (bookmarkId) {
+                          handleMoveBookmarkToFolder(bookmarkId, folder.id);
+                        }
+                        setDragOverFolder(null);
+                      }}
+                    >
+                      {folder.title}
+                      <span className={cn(
+                        "absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-primary transition-opacity",
+                        selectedFolder === folder.id ? "opacity-100" : "opacity-0 group-hover:opacity-30"
+                      )} />
+                    </button>
                   ))}
                 </div>
               </div>
