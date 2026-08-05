@@ -35,7 +35,7 @@ const BookmarksPage: React.FC = () => {
   const [folders, setFolders] = useState<BookmarkFolder[]>([]);
   const [selectedFolder, setSelectedFolder] = useState<string | null>(() => {
     // 恢复上次选中的文件夹标签
-    return localStorage.getItem('bookmarks-selected-folder') || null;
+    return sessionStorage.getItem('bookmarks-selected-folder') || null;
   });
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
   const [bookmarkGroups, setBookmarkGroups] = useState<Array<{ folder: BookmarkFolder & { path: string[] }, bookmarks: BookmarkItem[] }>>([]);
@@ -78,7 +78,7 @@ const BookmarksPage: React.FC = () => {
         const allFolders = await BookmarkService.getAllFolders();
         setFolders(allFolders);
         // 上次选中的文件夹已不存在时，回退到收藏
-        const savedFolder = localStorage.getItem('bookmarks-selected-folder');
+        const savedFolder = sessionStorage.getItem('bookmarks-selected-folder');
         if (savedFolder && !allFolders.some(f => f.id === savedFolder)) {
           setSelectedFolder(null);
         }
@@ -92,12 +92,17 @@ const BookmarksPage: React.FC = () => {
   }, []);
 
 
-  // 持久化选中的文件夹标签，返回时恢复状态
+  // 记住选中的文件夹标签（sessionStorage：同一标签页跳转后返回时恢复，新开标签页默认收藏视图）
+  // 同时清理旧版本存在 localStorage 的残留数据
+  useEffect(() => {
+    localStorage.removeItem('bookmarks-selected-folder');
+  }, []);
+
   useEffect(() => {
     if (selectedFolder) {
-      localStorage.setItem('bookmarks-selected-folder', selectedFolder);
+      sessionStorage.setItem('bookmarks-selected-folder', selectedFolder);
     } else {
-      localStorage.removeItem('bookmarks-selected-folder');
+      sessionStorage.removeItem('bookmarks-selected-folder');
     }
   }, [selectedFolder]);
 
