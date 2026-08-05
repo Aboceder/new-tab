@@ -118,7 +118,7 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
             className={cn(
               "flex h-16 w-16 items-center justify-center rounded-2xl border border-border/60 bg-card shadow-sm",
               "transition-all duration-200",
-              "group-hover:-translate-y-1 group-hover:border-border group-hover:shadow-lg group-hover:shadow-foreground/10"
+              "group-hover:-translate-y-1 group-hover:border-primary/30 group-hover:shadow-lg group-hover:shadow-primary/20"
             )}
           >
             <Favicon
