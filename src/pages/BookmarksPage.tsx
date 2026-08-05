@@ -7,7 +7,6 @@ import type { BookmarkFolder, BookmarkItem } from '@/types/chrome-bookmarks';
 import { cn } from '@/lib/utils';
 import FaviconService from '@/services/faviconService';
 import { FavoriteService } from '@/services/favoriteService';
-import { FavoriteOrderService } from '@/services/favoriteOrderService';
 import { toast } from '@/lib/toast';
 import EditBookmarkDialog from '@/components/EditBookmarkDialog';
 import BookmarkCard from '@/components/BookmarkCard';
@@ -24,9 +23,7 @@ const BookmarksPage: React.FC = () => {
   const [isSearching, setIsSearching] = useState(false);
   const [editingBookmark, setEditingBookmark] = useState<BookmarkItem | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [draggedBookmark, setDraggedBookmark] = useState<BookmarkItem | null>(null);
   const [dragOverFolder, setDragOverFolder] = useState<string | null>(null);
-  const [dragOverBookmark, setDragOverBookmark] = useState<string | null>(null);
   const tagContainerRef = React.useRef<HTMLDivElement>(null);
 
   // 加载收藏的书签
@@ -42,20 +39,9 @@ const BookmarksPage: React.FC = () => {
           favoriteIds.has(bookmark.id)
         );
         
-        // 确保所有收藏的书签都在排序列表中
-        const existingOrder = FavoriteOrderService.getOrder();
-        favoriteBookmarks.forEach(bookmark => {
-          if (!existingOrder.includes(bookmark.id)) {
-            FavoriteOrderService.addToOrder(bookmark.id);
-          }
-        });
-        
-        // 使用自定义排序
-        const sortedBookmarks = FavoriteOrderService.sortBookmarks(favoriteBookmarks);
-        setBookmarks(sortedBookmarks);
-        
-        // 清理不存在的书签ID
-        FavoriteOrderService.cleanup(favoriteIds);
+        // 按收藏时间倒序
+        favoriteBookmarks.sort((a, b) => (b.dateAdded || 0) - (a.dateAdded || 0));
+        setBookmarks(favoriteBookmarks);
       }
     } catch (error) {
       console.error('Failed to load favorite bookmarks:', error);
@@ -96,13 +82,14 @@ const BookmarksPage: React.FC = () => {
     setIsLoading(true);
     try {
       const groups = await BookmarkService.getBookmarksByFolderGrouped(folderId);
+      // 每个分组内按收藏时间倒序
+      groups.forEach(group => {
+        group.bookmarks.sort((a, b) => (b.dateAdded || 0) - (a.dateAdded || 0));
+      });
       setBookmarkGroups(groups);
       // 为了兼容现有逻辑，将所有书签合并到一个数组
       const allBookmarks = groups.flatMap(group => group.bookmarks);
-      // 在文件夹视图中，按照index排序
-      if (selectedFolder) {
-        allBookmarks.sort((a, b) => (a.index || 0) - (b.index || 0));
-      }
+      allBookmarks.sort((a, b) => (b.dateAdded || 0) - (a.dateAdded || 0));
       setBookmarks(allBookmarks);
     } catch (error) {
       console.error('Failed to load bookmarks:', error);
@@ -124,6 +111,8 @@ const BookmarksPage: React.FC = () => {
     setIsSearching(true);
     try {
       const results = await BookmarkService.searchBookmarks(query);
+      // 按收藏时间倒序
+      results.sort((a, b) => (b.dateAdded || 0) - (a.dateAdded || 0));
       setSearchResults(results);
     } catch (error) {
       console.error('Search failed:', error);
@@ -214,7 +203,6 @@ const BookmarksPage: React.FC = () => {
         // 从收藏中移除（如果存在）
         if (FavoriteService.isFavorite(bookmark.id)) {
           FavoriteService.removeFavorite(bookmark.id);
-          FavoriteOrderService.removeFromOrder(bookmark.id);
         }
         
         // 重新加载书签列表
@@ -309,7 +297,6 @@ const BookmarksPage: React.FC = () => {
         }
 
         // 先清除拖动状态
-        setDraggedBookmark(null);
         setDragOverFolder(null);
         
         // 移动书签到新文件夹
@@ -333,101 +320,6 @@ const BookmarksPage: React.FC = () => {
       }
     }
   }, [selectedFolder, bookmarks, searchResults, loadBookmarksByFolder, loadFavoriteBookmarks]);
-
-  // 处理书签之间的拖拽排序
-  const handleReorderBookmarks = useCallback(async (draggedId: string, targetId: string, dropPosition: 'before' | 'after') => {
-    // 如果在收藏视图中，使用本地排序
-    if (!selectedFolder) {
-      const success = FavoriteOrderService.updateOrder(draggedId, targetId, dropPosition);
-      if (success) {
-        // 先清除拖动状态
-        setDraggedBookmark(null);
-        setDragOverBookmark(null);
-        
-        // 重新加载收藏以反映新的顺序
-        await loadFavoriteBookmarks();
-        toast.success('收藏顺序已更新');
-      } else {
-        toast.error('调整收藏顺序失败');
-      }
-      return;
-    }
-    
-    // 文件夹视图的原有逻辑
-    if (typeof chrome !== 'undefined' && chrome.bookmarks) {
-      try {
-        const draggedBookmark = bookmarks.find(b => b.id === draggedId);
-        const targetBookmark = bookmarks.find(b => b.id === targetId);
-        
-        if (!draggedBookmark || !targetBookmark) {
-          console.error('Bookmark not found:', { draggedId, targetId });
-          return;
-        }
-        
-        // 确保两个书签在同一个父文件夹下
-        if (draggedBookmark.parentId !== targetBookmark.parentId) {
-          console.error('Bookmarks are not in the same folder');
-          toast.error('只能在同一文件夹内排序');
-          return;
-        }
-        
-        // 获取当前文件夹内所有书签的顺序
-        const folderBookmarks = bookmarks
-          .filter(b => b.parentId === targetBookmark.parentId)
-          .sort((a, b) => (a.index || 0) - (b.index || 0));
-        
-        // 找到拖动书签和目标书签的当前位置
-        const draggedIndex = folderBookmarks.findIndex(b => b.id === draggedId);
-        const targetIndex = folderBookmarks.findIndex(b => b.id === targetId);
-        
-        if (draggedIndex === -1 || targetIndex === -1) {
-          console.error('Invalid bookmark index');
-          return;
-        }
-        
-        // 计算新的索引位置
-        let newIndex;
-        if (dropPosition === 'before') {
-          newIndex = targetIndex > draggedIndex ? targetIndex - 1 : targetIndex;
-        } else {
-          newIndex = targetIndex > draggedIndex ? targetIndex : targetIndex + 1;
-        }
-        
-        // 确保索引不越界
-        newIndex = Math.max(0, Math.min(newIndex, folderBookmarks.length - 1));
-        
-        console.log('Reordering bookmark:', { 
-          draggedId, 
-          targetId, 
-          dropPosition, 
-          draggedIndex,
-          targetIndex,
-          newIndex,
-          parentId: targetBookmark.parentId 
-        });
-        
-        // 先清除拖动状态
-        setDraggedBookmark(null);
-        setDragOverBookmark(null);
-        
-        // 移动书签到新位置
-        await chrome.bookmarks.move(draggedId, {
-          parentId: targetBookmark.parentId,
-          index: newIndex
-        });
-        
-        // 重新加载书签以反映新的顺序
-        if (selectedFolder) {
-          await loadBookmarksByFolder(selectedFolder);
-        }
-        
-        toast.success('书签顺序已更新');
-      } catch (error) {
-        console.error('Failed to reorder bookmarks:', error);
-        toast.error('调整书签顺序失败');
-      }
-    }
-  }, [bookmarks, selectedFolder, loadBookmarksByFolder, loadFavoriteBookmarks]);
 
   return (
     <div className="h-screen flex flex-col">
@@ -595,93 +487,35 @@ const BookmarksPage: React.FC = () => {
                   
                   {/* 该分组的书签 */}
                   <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-x-4 gap-y-8">
-                    {group.bookmarks.sort((a, b) => (a.index || 0) - (b.index || 0)).map((bookmark) => (
-                      <div
+                    {group.bookmarks.map((bookmark) => (
+                      <BookmarkCard
                         key={bookmark.id}
-                        className="relative"
-                        onDragOver={(e) => {
-                          if (draggedBookmark && draggedBookmark.id !== bookmark.id) {
-                            e.preventDefault();
-                            setDragOverBookmark(bookmark.id);
-                          }
-                        }}
-                        onDragLeave={() => setDragOverBookmark(null)}
-                        onDrop={(e) => {
-                          e.preventDefault();
-                          if (draggedBookmark && draggedBookmark.id !== bookmark.id) {
-                            const rect = e.currentTarget.getBoundingClientRect();
-                            const dropPosition = e.clientX < rect.left + rect.width / 2 ? 'before' : 'after';
-                            handleReorderBookmarks(draggedBookmark.id, bookmark.id, dropPosition);
-                          }
-                          setDragOverBookmark(null);
-                        }}
-                      >
-                        {dragOverBookmark === bookmark.id && draggedBookmark && (
-                          <div className="absolute inset-0 border-2 border-primary rounded-2xl pointer-events-none z-10 animate-pulse" />
-                        )}
-                        <BookmarkCard
-                          bookmark={bookmark}
-                          onEdit={handleEditBookmark}
-                          onDelete={handleDeleteBookmark}
-                          onToggleFavorite={handleToggleFavorite}
-                          onClick={handleBookmarkClick}
-                          isDragging={draggedBookmark?.id === bookmark.id}
-                          onDragStart={(b) => setDraggedBookmark(b)}
-                          onDragEnd={() => {
-                            setDraggedBookmark(null);
-                            setDragOverBookmark(null);
-                          }}
-                        />
-                      </div>
+                        bookmark={bookmark}
+                        onEdit={handleEditBookmark}
+                        onDelete={handleDeleteBookmark}
+                        onToggleFavorite={handleToggleFavorite}
+                        onClick={handleBookmarkClick}
+                      />
                     ))}
                   </div>
                 </div>
               ))}
             </div>
           ) : !searchQuery && !selectedFolder && displayBookmarks.length > 0 ? (
-            // 收藏视图 - 支持拖拽排序
-            <div 
+            // 收藏视图 - 按收藏时间倒序
+            <div
               key="favorites"
               className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-x-4 gap-y-8 animate-in fade-in duration-700"
             >
               {displayBookmarks.map((bookmark) => (
-                <div
+                <BookmarkCard
                   key={bookmark.id}
-                  className="relative"
-                  onDragOver={(e) => {
-                    if (draggedBookmark && draggedBookmark.id !== bookmark.id) {
-                      e.preventDefault();
-                      setDragOverBookmark(bookmark.id);
-                    }
-                  }}
-                  onDragLeave={() => setDragOverBookmark(null)}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    if (draggedBookmark && draggedBookmark.id !== bookmark.id) {
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      const dropPosition = e.clientX < rect.left + rect.width / 2 ? 'before' : 'after';
-                      handleReorderBookmarks(draggedBookmark.id, bookmark.id, dropPosition);
-                    }
-                    setDragOverBookmark(null);
-                  }}
-                >
-                  {dragOverBookmark === bookmark.id && draggedBookmark && (
-                    <div className="absolute inset-0 border-2 border-primary rounded-2xl pointer-events-none z-10 animate-pulse" />
-                  )}
-                  <BookmarkCard
-                    bookmark={bookmark}
-                    onEdit={handleEditBookmark}
-                    onDelete={handleDeleteBookmark}
-                    onToggleFavorite={handleToggleFavorite}
-                    onClick={handleBookmarkClick}
-                    isDragging={draggedBookmark?.id === bookmark.id}
-                    onDragStart={(b) => setDraggedBookmark(b)}
-                    onDragEnd={() => {
-                      setDraggedBookmark(null);
-                      setDragOverBookmark(null);
-                    }}
-                  />
-                </div>
+                  bookmark={bookmark}
+                  onEdit={handleEditBookmark}
+                  onDelete={handleDeleteBookmark}
+                  onToggleFavorite={handleToggleFavorite}
+                  onClick={handleBookmarkClick}
+                />
               ))}
             </div>
           ) : (
