@@ -3,9 +3,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Palette, Sun, Moon, Monitor } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Palette, Sun, Moon, Monitor, Sparkles, RotateCcw } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { applyPrimaryColor, applyThemeMode, getThemeMode, type ThemeMode } from '@/lib/theme';
+import {
+  DEFAULT_SPLASH_SETTINGS,
+  getSplashCursorSettings,
+  resetSplashCursorSettings,
+  saveSplashCursorSettings,
+  type SplashCursorSettings,
+} from '@/lib/splashCursor';
+import { cn } from '@/lib/utils';
 
 // 预设的主题色
 const presetColors = [
@@ -21,9 +30,90 @@ const presetColors = [
   { name: '玫瑰色', cssVar: 'rgb(244, 63, 94)', label: 'Rose' },
 ];
 
+function Switch({
+  checked,
+  onCheckedChange,
+  disabled = false,
+}: {
+  checked: boolean;
+  onCheckedChange: (next: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={() => onCheckedChange(!checked)}
+      className={cn(
+        'relative h-6 w-11 shrink-0 rounded-full border transition-colors',
+        checked ? 'border-primary bg-primary' : 'border-border bg-muted',
+        disabled && 'cursor-not-allowed opacity-50'
+      )}
+    >
+      <span
+        className={cn(
+          'absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform',
+          checked && 'translate-x-5'
+        )}
+      />
+    </button>
+  );
+}
+
+function SliderField({
+  label,
+  description,
+  value,
+  min,
+  max,
+  step,
+  onChange,
+  disabled,
+  format = (v: number) => String(v),
+}: {
+  label: string;
+  description?: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (value: number) => void;
+  disabled?: boolean;
+  format?: (value: number) => string;
+}) {
+  return (
+    <div className={cn('space-y-2', disabled && 'opacity-50')}>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <Label className="text-sm">{label}</Label>
+          {description && (
+            <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
+          )}
+        </div>
+        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+          {format(value)}
+        </span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full accent-primary disabled:cursor-not-allowed"
+      />
+    </div>
+  );
+}
+
 const SettingsPage: React.FC = () => {
   const [primaryHue, setPrimaryHue] = useState('');
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => getThemeMode());
+  const [splash, setSplash] = useState<SplashCursorSettings>(() => getSplashCursorSettings());
 
   // 切换明暗模式
   const handleModeChange = (mode: ThemeMode) => {
@@ -41,6 +131,19 @@ const SettingsPage: React.FC = () => {
     }
   };
 
+  const updateSplash = (patch: Partial<SplashCursorSettings>, showToast = false) => {
+    const next = saveSplashCursorSettings({ ...splash, ...patch });
+    setSplash(next);
+    if (showToast) {
+      toast.success('鼠标特效设置已保存');
+    }
+  };
+
+  const handleResetSplash = () => {
+    const next = resetSplashCursorSettings();
+    setSplash(next);
+    toast.success('已恢复默认特效参数');
+  };
 
   // 从 localStorage 恢复主题设置
   useEffect(() => {
@@ -51,13 +154,13 @@ const SettingsPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="container mx-auto py-8 px-4 max-w-4xl">
+    <div className="container mx-auto py-8 px-4 max-w-4xl h-full overflow-y-auto">
       <div className="mb-8">
         <h1 className="text-3xl font-bold">设置</h1>
         <p className="text-muted-foreground mt-2">自定义您的应用体验</p>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-6 pb-20">
         {/* 外观模式卡片 */}
         <Card>
           <CardHeader>
@@ -173,6 +276,208 @@ const SettingsPage: React.FC = () => {
                   </div>
                 </div>
               </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* 鼠标特效 */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <Sparkles className="w-5 h-5" />
+                  鼠标流体特效
+                </CardTitle>
+                <CardDescription className="mt-1.5">
+                  Splash Cursor：跟随鼠标的流体溅射效果，可随时开关
+                </CardDescription>
+              </div>
+              <Switch
+                checked={splash.enabled}
+                onCheckedChange={(enabled) => {
+                  updateSplash({ enabled }, true);
+                }}
+              />
+            </div>
+          </CardHeader>
+          <CardContent className={cn('space-y-6', !splash.enabled && 'opacity-60')}>
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <Label className="text-sm">彩虹模式</Label>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  开启后颜色随机循环；关闭后使用下方固定颜色
+                </p>
+              </div>
+              <Switch
+                checked={splash.RAINBOW_MODE}
+                disabled={!splash.enabled}
+                onCheckedChange={(RAINBOW_MODE) => updateSplash({ RAINBOW_MODE })}
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <Label className="text-sm">简单光照</Label>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  给流体表面加一点明暗层次
+                </p>
+              </div>
+              <Switch
+                checked={splash.SHADING}
+                disabled={!splash.enabled}
+                onCheckedChange={(SHADING) => updateSplash({ SHADING })}
+              />
+            </div>
+
+            {!splash.RAINBOW_MODE && (
+              <div className="space-y-2">
+                <Label className="text-sm">特效颜色</Label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    value={splash.COLOR}
+                    disabled={!splash.enabled}
+                    onChange={(e) => updateSplash({ COLOR: e.target.value })}
+                    className="h-10 w-14 cursor-pointer rounded border border-border bg-transparent p-1 disabled:cursor-not-allowed"
+                  />
+                  <Input
+                    value={splash.COLOR}
+                    disabled={!splash.enabled}
+                    onChange={(e) => {
+                      const value = e.target.value.trim();
+                      if (/^#[0-9A-Fa-f]{6}$/.test(value)) {
+                        updateSplash({ COLOR: value });
+                      }
+                    }}
+                    className="font-mono uppercase max-w-[140px]"
+                    maxLength={7}
+                  />
+                </div>
+              </div>
+            )}
+
+            <Separator />
+
+            <div className="space-y-5">
+              <SliderField
+                label="颜色消散"
+                description="颜色消散越快，拖尾越短"
+                value={splash.DENSITY_DISSIPATION}
+                min={0.5}
+                max={8}
+                step={0.1}
+                disabled={!splash.enabled}
+                onChange={(DENSITY_DISSIPATION) => updateSplash({ DENSITY_DISSIPATION })}
+                format={(v) => v.toFixed(1)}
+              />
+              <SliderField
+                label="速度消散"
+                description="速度衰减越快，流动越快停下"
+                value={splash.VELOCITY_DISSIPATION}
+                min={0.5}
+                max={8}
+                step={0.1}
+                disabled={!splash.enabled}
+                onChange={(VELOCITY_DISSIPATION) => updateSplash({ VELOCITY_DISSIPATION })}
+                format={(v) => v.toFixed(1)}
+              />
+              <SliderField
+                label="漩涡强度"
+                description="数值越大，旋转感越强"
+                value={splash.CURL}
+                min={0}
+                max={30}
+                step={0.5}
+                disabled={!splash.enabled}
+                onChange={(CURL) => updateSplash({ CURL })}
+                format={(v) => v.toFixed(1)}
+              />
+              <SliderField
+                label="溅射半径"
+                description="鼠标扰动的影响范围"
+                value={splash.SPLAT_RADIUS}
+                min={0.05}
+                max={0.8}
+                step={0.01}
+                disabled={!splash.enabled}
+                onChange={(SPLAT_RADIUS) => updateSplash({ SPLAT_RADIUS })}
+                format={(v) => v.toFixed(2)}
+              />
+              <SliderField
+                label="溅射力度"
+                description="推动流体的力量"
+                value={splash.SPLAT_FORCE}
+                min={500}
+                max={12000}
+                step={100}
+                disabled={!splash.enabled}
+                onChange={(SPLAT_FORCE) => updateSplash({ SPLAT_FORCE })}
+              />
+              <SliderField
+                label="颜色刷新速度"
+                description="彩虹模式下换色频率；单色模式影响较小"
+                value={splash.COLOR_UPDATE_SPEED}
+                min={0}
+                max={20}
+                step={1}
+                disabled={!splash.enabled}
+                onChange={(COLOR_UPDATE_SPEED) => updateSplash({ COLOR_UPDATE_SPEED })}
+              />
+              <SliderField
+                label="压力"
+                description="流体压力求解的基础值"
+                value={splash.PRESSURE}
+                min={0}
+                max={1}
+                step={0.01}
+                disabled={!splash.enabled}
+                onChange={(PRESSURE) => updateSplash({ PRESSURE })}
+                format={(v) => v.toFixed(2)}
+              />
+              <SliderField
+                label="压力迭代"
+                description="求解精度，越高越稳但更吃性能"
+                value={splash.PRESSURE_ITERATIONS}
+                min={5}
+                max={40}
+                step={1}
+                disabled={!splash.enabled}
+                onChange={(PRESSURE_ITERATIONS) => updateSplash({ PRESSURE_ITERATIONS })}
+              />
+              <SliderField
+                label="模拟分辨率"
+                description="速度场精度，越高越细腻"
+                value={splash.SIM_RESOLUTION}
+                min={32}
+                max={256}
+                step={16}
+                disabled={!splash.enabled}
+                onChange={(SIM_RESOLUTION) => updateSplash({ SIM_RESOLUTION })}
+              />
+              <SliderField
+                label="颜色分辨率"
+                description="染料纹理精度，越高越清晰也更耗资源"
+                value={splash.DYE_RESOLUTION}
+                min={256}
+                max={1440}
+                step={64}
+                disabled={!splash.enabled}
+                onChange={(DYE_RESOLUTION) => updateSplash({ DYE_RESOLUTION })}
+              />
+            </div>
+
+            <Separator />
+
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                onClick={handleResetSplash}
+                disabled={JSON.stringify(splash) === JSON.stringify(DEFAULT_SPLASH_SETTINGS)}
+              >
+                <RotateCcw className="w-4 h-4 mr-2" />
+                恢复默认
+              </Button>
             </div>
           </CardContent>
         </Card>

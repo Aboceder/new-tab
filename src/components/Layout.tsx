@@ -1,29 +1,44 @@
+import { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Settings2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { Toaster } from './ui/sonner';
 import SplashCursor from './SplashCursor';
+import {
+  getSplashCursorSettings,
+  subscribeSplashCursorSettings,
+  type SplashCursorSettings,
+} from '@/lib/splashCursor';
 
 const Layout = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const isSettings = location.pathname === '/settings';
+  const [splash, setSplash] = useState<SplashCursorSettings>(() => getSplashCursorSettings());
+
+  useEffect(() => subscribeSplashCursorSettings(setSplash), []);
 
   return (
     <>
       {/* 鼠标流体溅射特效（pointer-events: none，不影响点击） */}
-      <SplashCursor
-        DENSITY_DISSIPATION={3.5}
-        VELOCITY_DISSIPATION={2}
-        PRESSURE={0.1}
-        CURL={3}
-        SPLAT_RADIUS={0.2}
-        SPLAT_FORCE={6000}
-        COLOR_UPDATE_SPEED={10}
-        SHADING
-        RAINBOW_MODE={false}
-        COLOR="#A855F7"
-      />
+      {splash.enabled && (
+        <SplashCursor
+          SIM_RESOLUTION={splash.SIM_RESOLUTION}
+          DYE_RESOLUTION={splash.DYE_RESOLUTION}
+          DENSITY_DISSIPATION={splash.DENSITY_DISSIPATION}
+          VELOCITY_DISSIPATION={splash.VELOCITY_DISSIPATION}
+          PRESSURE={splash.PRESSURE}
+          PRESSURE_ITERATIONS={splash.PRESSURE_ITERATIONS}
+          CURL={splash.CURL}
+          SPLAT_RADIUS={splash.SPLAT_RADIUS}
+          SPLAT_FORCE={splash.SPLAT_FORCE}
+          SHADING={splash.SHADING}
+          COLOR_UPDATE_SPEED={splash.COLOR_UPDATE_SPEED}
+          RAINBOW_MODE={splash.RAINBOW_MODE}
+          COLOR={splash.COLOR}
+          TRANSPARENT
+        />
+      )}
 
       <main className="h-screen overflow-hidden">
         <Outlet />
