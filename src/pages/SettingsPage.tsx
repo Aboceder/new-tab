@@ -62,15 +62,16 @@ function Switch({
         onCheckedChange(!checked);
       }}
       className={cn(
-        'relative h-6 w-11 shrink-0 rounded-full border transition-colors',
-        checked ? 'border-primary bg-primary' : 'border-border bg-muted',
+        'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors',
+        checked ? 'bg-primary' : 'bg-muted ring-1 ring-inset ring-border',
         disabled && 'cursor-not-allowed opacity-50'
       )}
     >
       <span
         className={cn(
-          'absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform',
-          checked && 'translate-x-5'
+          'pointer-events-none block h-5 w-5 rounded-full bg-white shadow-sm transition-transform',
+          // 轨道 44px，滑块 20px，左右各留 2px：关=2px，开=22px
+          checked ? 'translate-x-[22px]' : 'translate-x-[2px]'
         )}
       />
     </button>
@@ -145,7 +146,7 @@ function CollapsibleCard({
   children: React.ReactNode;
 }) {
   return (
-    <Card>
+    <Card className="gap-0 py-0 overflow-hidden">
       <CardHeader
         role="button"
         tabIndex={0}
@@ -157,9 +158,9 @@ function CollapsibleCard({
             onToggle(id);
           }
         }}
-        className="cursor-pointer select-none transition-colors hover:bg-muted/40"
+        className="cursor-pointer select-none px-6 py-4 transition-colors hover:bg-muted/40"
       >
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
             <CardTitle className="flex items-center gap-2">
               <Icon className="w-5 h-5 shrink-0" />
@@ -167,7 +168,7 @@ function CollapsibleCard({
             </CardTitle>
             <CardDescription className="mt-1.5">{description}</CardDescription>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-3 shrink-0 self-center">
             {headerRight}
             <ChevronDown
               className={cn(
@@ -178,7 +179,11 @@ function CollapsibleCard({
           </div>
         </div>
       </CardHeader>
-      {open && <CardContent>{children}</CardContent>}
+      {open && (
+        <CardContent className="border-t px-6 pt-4 pb-5">
+          {children}
+        </CardContent>
+      )}
     </Card>
   );
 }
