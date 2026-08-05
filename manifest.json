@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "React ShadCN New Tab",
+  "name": "起始页",
   "version": "1.0.0",
-  "description": "A beautiful new tab page built with React and shadcn/ui",
+  "description": "个人书签起始页：书签磁贴网格、搜索、主题自定义",
   "chrome_url_overrides": {
     "newtab": "index.html"
   },

@@ -33,7 +33,10 @@ const BookmarksPage: React.FC = () => {
     return localStorage.getItem('search-engine') === 'baidu' ? 'baidu' : 'google';
   });
   const [folders, setFolders] = useState<BookmarkFolder[]>([]);
-  const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
+  const [selectedFolder, setSelectedFolder] = useState<string | null>(() => {
+    // 恢复上次选中的文件夹标签
+    return localStorage.getItem('bookmarks-selected-folder') || null;
+  });
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
   const [bookmarkGroups, setBookmarkGroups] = useState<Array<{ folder: BookmarkFolder & { path: string[] }, bookmarks: BookmarkItem[] }>>([]);
   const [searchResults, setSearchResults] = useState<BookmarkItem[]>([]);
@@ -74,8 +77,11 @@ const BookmarksPage: React.FC = () => {
       try {
         const allFolders = await BookmarkService.getAllFolders();
         setFolders(allFolders);
-        // 默认选择收藏（红心），selectedFolder 为 null 表示选中收藏
-        setSelectedFolder(null);
+        // 上次选中的文件夹已不存在时，回退到收藏
+        const savedFolder = localStorage.getItem('bookmarks-selected-folder');
+        if (savedFolder && !allFolders.some(f => f.id === savedFolder)) {
+          setSelectedFolder(null);
+        }
       } catch (error) {
         console.error('Failed to load folders:', error);
       } finally {
@@ -85,6 +91,15 @@ const BookmarksPage: React.FC = () => {
     loadFolders();
   }, []);
 
+
+  // 持久化选中的文件夹标签，返回时恢复状态
+  useEffect(() => {
+    if (selectedFolder) {
+      localStorage.setItem('bookmarks-selected-folder', selectedFolder);
+    } else {
+      localStorage.removeItem('bookmarks-selected-folder');
+    }
+  }, [selectedFolder]);
 
   // 加载选中文件夹的书签或收藏的书签
   useEffect(() => {
@@ -156,8 +171,8 @@ const BookmarksPage: React.FC = () => {
   // 使用当前引擎进行网页搜索
   const handleWebSearch = () => {
     if (searchQuery.trim()) {
+      // 直接跳转，不要先清空搜索框（会触发闪烁回收藏视图）
       window.location.href = SEARCH_ENGINES[searchEngine].buildUrl(searchQuery);
-      clearSearch(); // 清空搜索框
     }
   };
 
@@ -285,11 +300,7 @@ const BookmarksPage: React.FC = () => {
     } else {
       window.location.href = bookmark.url;
     }
-    // 如果是搜索状态，清空搜索框
-    if (searchQuery) {
-      clearSearch();
-    }
-  }, [searchQuery, clearSearch]);
+  }, []);
 
   // 处理切换收藏
   const handleToggleFavorite = useCallback(async (bookmark: BookmarkItem) => {
