@@ -126,26 +126,6 @@
 }
 
 @layer utilities {
-  /* 时钟冒号每秒跳动 */
-  @keyframes clock-blink {
-    0%, 100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.2;
-    }
-  }
-
-  .clock-colon {
-    animation: clock-blink 1s step-end infinite;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .clock-colon {
-      animation: none;
-    }
-  }
-
   @keyframes spin-slow {
     from {
       transform: rotate(0deg);

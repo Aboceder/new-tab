@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Search, Bookmark, ChevronRight, Folder } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Clock } from '@/components/Clock';
 import { BookmarkService } from '@/services/bookmarkService';
 import type { BookmarkFolder, BookmarkItem } from '@/types/chrome-bookmarks';
 import { cn } from '@/lib/utils';
@@ -437,12 +436,7 @@ const BookmarksPage: React.FC = () => {
     <div className="h-screen flex flex-col">
       {/* 固定的顶部区域 */}
       <div className="flex-shrink-0 bg-background sticky top-0 z-20">
-        <div className="container mx-auto px-6 pt-10 max-w-7xl">
-          {/* 时钟 */}
-          <div className="mb-8">
-            <Clock />
-          </div>
-
+        <div className="container mx-auto px-6 pt-6 max-w-7xl">
           {/* 搜索栏 */}
           <div className="mb-6">
             <div className="relative max-w-2xl mx-auto">
