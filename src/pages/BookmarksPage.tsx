@@ -13,9 +13,6 @@ import EditBookmarkDialog from '@/components/EditBookmarkDialog';
 import BookmarkCard from '@/components/BookmarkCard';
 import { Heart } from 'lucide-react';
 
-// 声明全局chrome变量
-declare const chrome: any;
-
 const BookmarksPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [folders, setFolders] = useState<BookmarkFolder[]>([]);

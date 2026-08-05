@@ -9,6 +9,18 @@ class FaviconService {
   private static LOADING_QUEUE = new Map<string, Promise<string | undefined>>();
   private static MAX_CONCURRENT_REQUESTS = 5;
 
+  // 是否运行在 Chrome 扩展环境中
+  private static isExtensionEnv(): boolean {
+    return typeof chrome !== 'undefined' && !!chrome.runtime?.id;
+  }
+
+  // 使用 Chrome 内置 favicon 服务（读取浏览器本地图标库，与书签管理器同源）
+  public static getChromeFaviconUrl(url: string, size: number = 64): string {
+    return chrome.runtime.getURL(
+      `_favicon/?pageUrl=${encodeURIComponent(url)}&size=${size}`
+    );
+  }
+
   // 获取缓存
   private static getCache(): Map<string, FaviconCache> {
     try {
@@ -90,6 +102,14 @@ class FaviconService {
     return `data:image/svg+xml;base64,${btoa(svg)}`;
   }
 
+  // 同步获取图标 URL（用于拖拽图像等无法等待异步加载的场景）
+  public static getFaviconUrlSync(url: string, size: number = 16): string {
+    if (this.isExtensionEnv()) {
+      return this.getChromeFaviconUrl(url, size);
+    }
+    return `https://www.google.com/s2/favicons?domain=${this.getDomain(url)}&sz=${size}`;
+  }
+
   // 尝试获取favicon
   private static async tryFaviconServices(domain: string): Promise<string | undefined> {
     try {
@@ -134,6 +154,11 @@ class FaviconService {
     const domain = this.getDomain(url);
     if (!domain) {
       return this.generateDefaultIcon(url);
+    }
+
+    // 扩展环境：直接使用 Chrome 内置 favicon 服务，无需网络请求和本地缓存
+    if (this.isExtensionEnv()) {
+      return this.getChromeFaviconUrl(url);
     }
 
     // 检查是否正在加载
@@ -188,6 +213,9 @@ class FaviconService {
 
   // 预加载favicon
   public static async preloadFavicons(urls: string[], forceReload: boolean = false) {
+    // 扩展环境直接使用 Chrome 图标库，无需预加载
+    if (this.isExtensionEnv()) return;
+
     // 如果需要强制重新加载，先清除相关缓存
     if (forceReload) {
       const cache = this.getCache();

@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/context-menu';
 import { cn } from '@/lib/utils';
 import Favicon from '@/components/Favicon';
+import FaviconService from '@/services/faviconService';
 import { FavoriteService } from '@/services/favoriteService';
 import type { BookmarkItem } from '@/types/chrome-bookmarks';
 
@@ -62,7 +63,7 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
     
     // 创建favicon图标
     const favicon = document.createElement('img');
-    favicon.src = `https://www.google.com/s2/favicons?domain=${new URL(bookmark.url).hostname}&sz=16`;
+    favicon.src = FaviconService.getFaviconUrlSync(bookmark.url, 16);
     favicon.style.cssText = 'width: 16px; height: 16px; flex-shrink: 0;';
     favicon.onerror = () => {
       favicon.style.display = 'none';
