@@ -176,21 +176,6 @@ const SettingsPage: React.FC = () => {
             </div>
           </CardContent>
         </Card>
-
-        {/* 其他设置选项占位 */}
-        <Card>
-          <CardHeader>
-            <CardTitle>更多设置</CardTitle>
-            <CardDescription>
-              更多个性化选项即将推出
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground text-center py-8">
-              敬请期待...
-            </p>
-          </CardContent>
-        </Card>
       </div>
     </div>
   );

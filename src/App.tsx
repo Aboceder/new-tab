@@ -3,7 +3,6 @@ import Layout from './components/Layout';
 import BookmarksPage from './pages/BookmarksPage';
 import SettingsPage from './pages/SettingsPage';
 import { ThemeInitializer } from './components/theme-initializer';
-import './App.css';
 
 function App() {
   return (
@@ -12,10 +11,8 @@ function App() {
       <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<BookmarksPage />} />
-          <Route path="bookmarks" element={<BookmarksPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
-        {/* 处理所有未匹配的路径 */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>
