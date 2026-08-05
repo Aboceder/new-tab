@@ -2,6 +2,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Settings2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { Toaster } from './ui/sonner';
+import SplashCursor from './SplashCursor';
 
 const Layout = () => {
   const location = useLocation();
@@ -10,6 +11,20 @@ const Layout = () => {
 
   return (
     <>
+      {/* 鼠标流体溅射特效（pointer-events: none，不影响点击） */}
+      <SplashCursor
+        DENSITY_DISSIPATION={3.5}
+        VELOCITY_DISSIPATION={2}
+        PRESSURE={0.1}
+        CURL={3}
+        SPLAT_RADIUS={0.2}
+        SPLAT_FORCE={6000}
+        COLOR_UPDATE_SPEED={10}
+        SHADING
+        RAINBOW_MODE={false}
+        COLOR="#A855F7"
+      />
+
       <main className="h-screen overflow-hidden">
         <Outlet />
       </main>
