@@ -11,8 +11,27 @@ import EditBookmarkDialog from '@/components/EditBookmarkDialog';
 import BookmarkCard from '@/components/BookmarkCard';
 import { Heart } from 'lucide-react';
 
+// 搜索引擎配置（百度图标后续替换 public/baidu.svg 即可）
+const SEARCH_ENGINES = {
+  google: {
+    name: 'Google',
+    icon: '/google.svg',
+    buildUrl: (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q)}`,
+  },
+  baidu: {
+    name: '百度',
+    icon: '/baidu.svg',
+    buildUrl: (q: string) => `https://www.baidu.com/s?wd=${encodeURIComponent(q)}`,
+  },
+} as const;
+
+type SearchEngine = keyof typeof SEARCH_ENGINES;
+
 const BookmarksPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchEngine, setSearchEngine] = useState<SearchEngine>(() => {
+    return localStorage.getItem('search-engine') === 'baidu' ? 'baidu' : 'google';
+  });
   const [folders, setFolders] = useState<BookmarkFolder[]>([]);
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
@@ -127,10 +146,17 @@ const BookmarksPage: React.FC = () => {
     setIsSearching(false);
   }, []);
 
-  // Google搜索
-  const handleGoogleSearch = () => {
+  // 切换搜索引擎（Google ⇄ 百度）
+  const toggleSearchEngine = () => {
+    const next: SearchEngine = searchEngine === 'google' ? 'baidu' : 'google';
+    setSearchEngine(next);
+    localStorage.setItem('search-engine', next);
+  };
+
+  // 使用当前引擎进行网页搜索
+  const handleWebSearch = () => {
     if (searchQuery.trim()) {
-      window.location.href = `https://www.google.com/search?q=${encodeURIComponent(searchQuery)}`;
+      window.location.href = SEARCH_ENGINES[searchEngine].buildUrl(searchQuery);
       clearSearch(); // 清空搜索框
     }
   };
@@ -340,7 +366,7 @@ const BookmarksPage: React.FC = () => {
                   }
                   
                   if (e.key === 'Enter') {
-                    handleGoogleSearch();
+                    handleWebSearch();
                   } else if (e.key === 'Escape') {
                     clearSearch();
                   }
@@ -349,10 +375,15 @@ const BookmarksPage: React.FC = () => {
               <Button
                 size="icon"
                 variant="ghost"
-                onClick={handleGoogleSearch}
+                onClick={toggleSearchEngine}
+                title={`当前引擎：${SEARCH_ENGINES[searchEngine].name}，点击切换`}
                 className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full hover:bg-transparent"
               >
-                <img src="/google.svg" alt="Google" className="h-5 w-5" />
+                <img
+                  src={SEARCH_ENGINES[searchEngine].icon}
+                  alt={SEARCH_ENGINES[searchEngine].name}
+                  className="h-5 w-5"
+                />
               </Button>
             </div>
           </div>
