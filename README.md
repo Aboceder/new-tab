@@ -1,163 +1,63 @@
-# 🎵 React Music Player
+# 起始页 · Chrome 新标签页扩展
 
-一个基于 React + TypeScript + Shadcn/ui 构建的现代化音乐播放器，支持多音乐源搜索、在线播放、歌词同步显示以及音乐下载等功能。
+一个替换 Chrome 新标签页的个人书签启动器，基于 React + TypeScript + shadcn/ui 构建。
 
-![React](https://img.shields.io/badge/React-18.3-blue)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.6-blue)
-![Vite](https://img.shields.io/badge/Vite-6.0-purple)
-![Shadcn/ui](https://img.shields.io/badge/Shadcn/ui-Latest-black)
+## 功能
 
-## ✨ 功能特性
+### 书签管理
+- 读取 Chrome 书签，按文件夹分组展示，图标磁贴式网格布局
+- 全部视图按收藏时间倒序排列
+- 拖拽书签到文件夹标签即可移动分组
+- 右键菜单：喜欢 / 编辑 / 删除
+- 红心收藏夹：常用书签一屏直达
 
-### 🎶 音乐播放
-- 支持在线搜索和播放音乐
-- 完整的播放控制（播放/暂停、上一首/下一首）
-- 进度条拖拽定位
-- 音量调节
-- 三种播放模式：列表循环、单曲循环、随机播放
+### 搜索
+- 搜索框实时匹配本地书签标题和 URL
+- 回车跳转 Google 搜索
 
-### 🔍 多音乐源支持
-- 网易云音乐
-- QQ音乐
-- 酷狗音乐
-- 酷我音乐
-- 咪咕音乐
-- JOOX
+### 图标
+- 扩展环境直接使用 Chrome 内置 favicon 库（与书签管理器同源），零网络请求
+- 浏览器开发环境回退到 Cloudflare Worker 图标服务
 
-### 📝 歌词功能
-- 实时歌词同步显示
-- 歌词高亮跟随
-- 点击歌词跳转播放进度
-- 优雅的歌词滚动动画
+### 外观
+- 浅色 / 深色 / 跟随系统三种模式
+- 主题色自定义（预设色板 + 取色器）
 
-### 💾 下载功能
-- **歌曲下载**：直接下载音频文件
-- **歌词下载**：下载 LRC 格式歌词文件
-- **封面下载**：下载高清专辑封面图
-- **嵌入下载**：下载包含完整元数据（歌词、封面、艺术家信息等）的音频文件
+## 技术栈
 
-### 🎨 界面设计
-- 现代化的响应式设计
-- 深色/浅色主题支持
-- 流畅的动画效果
-- 专辑封面旋转动画
-- 播放状态可视化
+- React 19 + TypeScript
+- Vite 7
+- Tailwind CSS 4 + shadcn/ui (Radix UI)
+- Lucide 图标
+- Chrome Extensions Manifest V3
 
-### 🎯 其他功能
-- 收藏歌曲功能
-- 音质选择（128k/192k/320k/无损）
-- 搜索历史
-- 键盘快捷键支持
+## 开发
 
-## 🛠️ 技术栈
-
-- **框架**: React 18.3 + TypeScript 5.6
-- **构建工具**: Vite 6.0
-- **UI 组件库**: Shadcn/ui + Radix UI
-- **样式**: Tailwind CSS
-- **状态管理**: React Hooks
-- **音频处理**: HTML5 Audio API
-- **HTTP 请求**: Fetch API
-- **图标**: Lucide React
-
-## 📦 安装使用
-
-### 前置要求
-- Node.js >= 18.0.0
-- pnpm >= 8.0.0
-
-### 安装步骤
-
-1. 克隆项目
-```bash
-git clone <repository-url>
-cd react-shadcn
-```
-
-2. 安装依赖
 ```bash
 pnpm install
+pnpm dev        # 浏览器预览（http://localhost:5173）
+pnpm build      # 构建扩展，产物在 dist/（含 manifest.json）
+pnpm lint       # ESLint
 ```
 
-3. 启动开发服务器
-```bash
-pnpm dev
-```
+## 安装到 Chrome
 
-4. 构建生产版本
-```bash
-pnpm build
-```
+1. 运行 `pnpm build`
+2. 打开 `chrome://extensions/`，开启右上角"开发者模式"
+3. 点击"加载已解压的扩展程序"，选择项目的 `dist` 目录
+4. 打开新标签页即可使用
 
-## 🔧 配置说明
+> 注意：修改 `manifest.json`（如权限变更）后，必须重新构建并在
+> `chrome://extensions` 点击扩展的刷新按钮才会生效，仅刷新页面不够。
 
-### 音乐 API 配置
-项目依赖后端音乐 API 服务，需要在 `src/services/musicApi.ts` 中配置 API 地址：
+## 权限说明
 
-```typescript
-const API_BASE_URL = 'YOUR_API_URL';
-```
+| 权限 | 用途 |
+|---|---|
+| `bookmarks` | 读取、编辑、移动、删除书签 |
+| `favicon` | 通过 Chrome 内置 `_favicon` API 显示网站图标 |
+| `host_permissions` | 图标服务回退等网络访问 |
 
-### 元数据嵌入服务
-嵌入下载功能需要配置元数据处理服务，默认地址为：
-```typescript
-const METADATA_API = 'http://localhost:8000/api/embed-metadata';
-```
+## 许可证
 
-## 📱 使用指南
-
-### 搜索音乐
-1. 在搜索框输入歌曲名、艺术家或专辑名
-2. 选择音乐源（默认网易云音乐）
-3. 按回车或点击搜索按钮
-
-### 播放控制
-- **空格键**: 播放/暂停
-- **左箭头**: 上一首
-- **右箭头**: 下一首
-- **上/下箭头**: 音量调节
-
-### 下载音乐
-1. 鼠标悬停在歌曲上显示操作按钮
-2. 点击下载按钮显示下载选项
-3. 选择下载类型：
-   - 🎵 下载歌曲：仅下载音频文件
-   - 📝 下载歌词：下载 LRC 歌词文件
-   - 🖼️ 下载封面：下载专辑封面图
-   - 📦 嵌入下载：下载包含完整信息的音频文件
-
-## 🚀 性能优化
-
-- 使用 React.memo 和 useMemo 优化渲染性能
-- 虚拟滚动处理大量搜索结果
-- 图片懒加载
-- 音频预加载策略
-- 防抖搜索请求
-
-## 🤝 贡献指南
-
-欢迎提交 Issue 和 Pull Request！
-
-### 开发规范
-- 使用 TypeScript 严格模式
-- 遵循 ESLint 规则
-- 提交前运行 `pnpm lint`
-- 保持代码风格一致
-
-## 📄 许可证
-
-MIT License
-
-## 🙏 致谢
-
-- [Shadcn/ui](https://ui.shadcn.com/) - 优秀的 React 组件库
-- [Radix UI](https://www.radix-ui.com/) - 无样式的 UI 组件
-- [Tailwind CSS](https://tailwindcss.com/) - 实用优先的 CSS 框架
-- [Lucide](https://lucide.dev/) - 精美的图标库
-
----
-
-<p align="center">
-  Made with ❤️ by bopomofo
-</p>
-
+MIT
