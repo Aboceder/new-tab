@@ -43,11 +43,6 @@ const data = {
       isActive: true,
     },
     {
-      title: "Cloudflare",
-      url: "/cloudflare",
-      icon: GalleryVerticalEnd,
-    },
-    {
       title: "Settings",
       url: "/settings",
       icon: Settings2,
