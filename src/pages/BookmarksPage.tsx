@@ -368,7 +368,7 @@ const BookmarksPage: React.FC = () => {
                   <button
                     className={cn(
                       "group relative flex-shrink-0 px-3 py-2 transition-colors",
-                      !selectedFolder ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                      !selectedFolder ? "text-primary" : "text-muted-foreground hover:text-foreground",
                       dragOverFolder === 'favorites' && "text-primary"
                     )}
                     onClick={() => setSelectedFolder(null)}
