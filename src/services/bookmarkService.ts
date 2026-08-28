@@ -1,5 +1,12 @@
 import type { ChromeBookmark, BookmarkFolder, BookmarkItem } from '@/types/chrome-bookmarks';
 
+// Chrome 书签树根级容器，不计入文件夹路径
+const ROOT_TITLES = new Set([
+  'Bookmarks Bar', '书签栏',
+  'Other Bookmarks', '其他书签',
+  'Mobile Bookmarks', '移动设备书签',
+]);
+
 export class BookmarkService {
   // 获取所有书签
   static async getAllBookmarks(): Promise<ChromeBookmark[]> {
@@ -225,6 +232,20 @@ export class BookmarkService {
     const results: BookmarkItem[] = [];
     const lowerQuery = query.toLowerCase();
     
+    // 建立 id -> 所在文件夹路径 的索引，供搜索结果显示
+    const pathMap = new Map<string, string[]>();
+    const buildPathIndex = (nodes: ChromeBookmark[], path: string[]) => {
+      nodes.forEach(node => {
+        if (node.url) {
+          pathMap.set(node.id, path);
+        } else if (node.children) {
+          const isRoot = !node.title || ROOT_TITLES.has(node.title);
+          buildPathIndex(node.children, isRoot ? path : [...path, node.title]);
+        }
+      });
+    };
+    buildPathIndex(allBookmarks, []);
+    
     const searchInNodes = (nodes: ChromeBookmark[]) => {
       nodes.forEach(node => {
         if (node.url) {
@@ -239,7 +260,8 @@ export class BookmarkService {
               parentId: node.parentId || '',
               favicon: this.getFaviconUrl(node.url),
               dateAdded: node.dateAdded,
-              index: node.index
+              index: node.index,
+              path: pathMap.get(node.id) || []
             });
           }
         }

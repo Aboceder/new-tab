@@ -22,6 +22,10 @@ interface BookmarkCardProps {
   onDragStart?: (bookmark: BookmarkItem) => void;
   onDragEnd?: () => void;
   draggable?: boolean;
+  /** 键盘导航高亮 */
+  highlighted?: boolean;
+  /** 是否显示所在文件夹路径（搜索结果用） */
+  showFolderPath?: boolean;
 }
 
 // 使用 React.memo 优化性能，只有 props 改变时才重新渲染
@@ -34,7 +38,9 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
   isDragging = false,
   onDragStart,
   onDragEnd,
-  draggable = true
+  draggable = true,
+  highlighted = false,
+  showFolderPath = false
 }) => {
   const isFavorite = FavoriteService.isFavorite(bookmark.id);
   
@@ -103,6 +109,7 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
     <ContextMenu>
       <ContextMenuTrigger>
         <div
+          data-selected={highlighted || undefined}
           className={cn(
             "group relative flex h-full cursor-pointer flex-col items-center select-none",
             "transition-opacity duration-200",
@@ -118,7 +125,8 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
             className={cn(
               "flex h-16 w-16 items-center justify-center rounded-2xl border border-border/60 bg-card shadow-sm",
               "transition-all duration-200",
-              "group-hover:-translate-y-1 group-hover:border-primary/30 group-hover:shadow-lg group-hover:shadow-primary/20"
+              "group-hover:-translate-y-1 group-hover:border-primary/30 group-hover:shadow-lg group-hover:shadow-primary/20",
+              highlighted && "-translate-y-1 border-primary/50 shadow-lg shadow-primary/20 ring-2 ring-primary/40"
             )}
           >
             <Favicon
@@ -130,6 +138,11 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
           <h3 className="mt-2.5 w-full px-1 text-center text-[13px] leading-snug truncate text-foreground/75 transition-colors group-hover:text-foreground">
             {bookmark.title}
           </h3>
+          {showFolderPath && bookmark.path && bookmark.path.length > 0 && (
+            <p className="mt-0.5 w-full px-1 text-center text-[11px] truncate text-muted-foreground/70">
+              {bookmark.path.join(' / ')}
+            </p>
+          )}
         </div>
       </ContextMenuTrigger>
       <ContextMenuContent>
@@ -170,6 +183,8 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
     prevProps.bookmark.url === nextProps.bookmark.url &&
     prevProps.isDragging === nextProps.isDragging &&
     prevProps.draggable === nextProps.draggable &&
+    prevProps.highlighted === nextProps.highlighted &&
+    prevProps.showFolderPath === nextProps.showFolderPath &&
     // 检查是否收藏状态改变
     FavoriteService.isFavorite(prevProps.bookmark.id) === FavoriteService.isFavorite(nextProps.bookmark.id)
   );

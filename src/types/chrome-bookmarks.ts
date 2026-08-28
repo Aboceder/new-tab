@@ -24,4 +24,6 @@ export interface BookmarkItem {
   favicon?: string;
   dateAdded?: number;
   index?: number;
+  /** 所在文件夹路径（不含书签栏等根节点） */
+  path?: string[];
 }

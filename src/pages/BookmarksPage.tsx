@@ -46,6 +46,9 @@ const BookmarksPage: React.FC = () => {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [dragOverFolder, setDragOverFolder] = useState<string | null>(null);
   const tagContainerRef = React.useRef<HTMLDivElement>(null);
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
+  // 键盘导航：当前选中的搜索结果索引（-1 表示未选中）
+  const [selectedIndex, setSelectedIndex] = useState(-1);
 
   // 加载收藏的书签
   const loadFavoriteBookmarks = useCallback(async () => {
@@ -139,6 +142,7 @@ const BookmarksPage: React.FC = () => {
   // 搜索处理
   const handleSearch = useCallback(async (query: string) => {
     setSearchQuery(query);
+    setSelectedIndex(-1);
     
     if (!query.trim()) {
       setSearchResults([]);
@@ -164,6 +168,7 @@ const BookmarksPage: React.FC = () => {
     setSearchQuery('');
     setSearchResults([]);
     setIsSearching(false);
+    setSelectedIndex(-1);
   }, []);
 
   // 切换搜索引擎（Google ⇄ 百度）
@@ -173,13 +178,47 @@ const BookmarksPage: React.FC = () => {
     localStorage.setItem('search-engine', next);
   };
 
-  // 使用当前引擎进行网页搜索
-  const handleWebSearch = () => {
-    if (searchQuery.trim()) {
-      // 直接跳转，不要先清空搜索框（会触发闪烁回收藏视图）
-      window.location.href = SEARCH_ENGINES[searchEngine].buildUrl(searchQuery);
-    }
+  // 判断是否为网址（含协议、域名形式的点号，或 localhost），避免误判普通搜索词
+  const looksLikeUrl = (q: string) => {
+    if (/\s/.test(q)) return false;
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(q)) return true; // 带协议
+    if (/^\d+(\.\d+)*$/.test(q)) return false; // 纯数字如 3.14
+    return /^localhost(:\d+)?(\/|$)/.test(q) || /^[^\s]+\.[^\s]{2,}$/.test(q);
   };
+
+  // 使用当前引擎进行网页搜索；输入网址则直接打开
+  const handleWebSearch = () => {
+    if (!searchQuery.trim()) return;
+    const q = searchQuery.trim();
+    if (looksLikeUrl(q)) {
+      // 直接跳转，不要先清空搜索框（会触发闪烁回收藏视图）
+      window.location.href = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(q) ? q : `https://${q}`;
+      return;
+    }
+    window.location.href = SEARCH_ENGINES[searchEngine].buildUrl(q);
+  };
+
+  // 全局快捷键：/ 或 Cmd/Ctrl+K 聚焦搜索框
+  React.useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      } else if (e.key === '/' && !(e.target instanceof HTMLElement && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable))) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
+
+  // 键盘选中的结果滚动到可视区域
+  React.useEffect(() => {
+    if (selectedIndex < 0) return;
+    document.querySelector('[data-selected]')?.scrollIntoView({ block: 'nearest' });
+  }, [selectedIndex]);
 
   // 使用 useMemo 缓存显示的书签，避免不必要的重新计算
   const displayBookmarks = useMemo(() => {
@@ -370,8 +409,9 @@ const BookmarksPage: React.FC = () => {
             <div className="relative max-w-2xl mx-auto">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
+                ref={searchInputRef}
                 type="text"
-                placeholder="搜索书签或输入关键词..."
+                placeholder="搜索书签或输入关键词...（/ 或 ⌘K 聚焦）"
                 value={searchQuery}
                 onChange={(e) => handleSearch(e.target.value)}
                 className="pl-12 pr-12 h-12 text-base rounded-2xl border-border/70 bg-card shadow-sm focus-visible:shadow-md focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary/50 transition-all"
@@ -381,8 +421,27 @@ const BookmarksPage: React.FC = () => {
                     return;
                   }
                   
+                  // 有搜索结果时，上下键选择、回车打开选中的书签
+                  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && searchQuery && displayBookmarks.length > 0) {
+                    e.preventDefault();
+                    const delta = e.key === 'ArrowDown' ? 1 : -1;
+                    setSelectedIndex(prev => {
+                      const next = prev + delta;
+                      if (next < 0) return displayBookmarks.length - 1;
+                      if (next >= displayBookmarks.length) return 0;
+                      return next;
+                    });
+                    return;
+                  }
+                  
                   if (e.key === 'Enter') {
-                    handleWebSearch();
+                    // 选中了搜索结果则直接打开，否则走网址直开/网页搜索
+                    const selected = searchQuery && selectedIndex >= 0 ? displayBookmarks[selectedIndex] : null;
+                    if (selected) {
+                      handleBookmarkClick(selected);
+                    } else {
+                      handleWebSearch();
+                    }
                   } else if (e.key === 'Escape') {
                     clearSearch();
                   }
@@ -495,7 +554,7 @@ const BookmarksPage: React.FC = () => {
               key="search-results"
               className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-x-4 gap-y-8 animate-in fade-in duration-700"
             >
-              {displayBookmarks.map((bookmark) => (
+              {displayBookmarks.map((bookmark, idx) => (
                 <BookmarkCard
                   key={bookmark.id}
                   bookmark={bookmark}
@@ -504,6 +563,8 @@ const BookmarksPage: React.FC = () => {
                   onToggleFavorite={handleToggleFavorite}
                   onClick={handleBookmarkClick}
                   draggable={false}
+                  highlighted={idx === selectedIndex}
+                  showFolderPath
                 />
               ))}
             </div>
