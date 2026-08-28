@@ -59,10 +59,10 @@ const BookmarksPage: React.FC = () => {
         setBookmarks([]);
       } else {
         const allBookmarks = await BookmarkService.getAllBookmarkItems();
-        const favoriteBookmarks = allBookmarks.filter(bookmark => 
+        const favoriteBookmarks = allBookmarks.filter(bookmark =>
           favoriteIds.has(bookmark.id)
         );
-        
+
         // 按收藏时间倒序
         favoriteBookmarks.sort((a, b) => (b.dateAdded || 0) - (a.dateAdded || 0));
         setBookmarks(favoriteBookmarks);
@@ -143,7 +143,7 @@ const BookmarksPage: React.FC = () => {
   const handleSearch = useCallback(async (query: string) => {
     setSearchQuery(query);
     setSelectedIndex(-1);
-    
+
     if (!query.trim()) {
       setSearchResults([]);
       setIsSearching(false);
@@ -255,7 +255,7 @@ const BookmarksPage: React.FC = () => {
           title: updatedBookmark.title,
           url: updatedBookmark.url
         });
-        
+
         // 重新加载书签列表以确保数据同步
         if (searchQuery) {
           // 如果在搜索状态，重新执行搜索
@@ -267,7 +267,7 @@ const BookmarksPage: React.FC = () => {
           // 如果在文件夹视图，重新加载文件夹内容
           await loadBookmarksByFolder(selectedFolder);
         }
-        
+
         toast.success('书签已更新');
       } catch (error) {
         console.error('Failed to update bookmark:', error);
@@ -281,12 +281,12 @@ const BookmarksPage: React.FC = () => {
     if (typeof chrome !== 'undefined' && chrome.bookmarks) {
       try {
         await chrome.bookmarks.remove(bookmark.id);
-        
+
         // 从收藏中移除（如果存在）
         if (FavoriteService.isFavorite(bookmark.id)) {
           FavoriteService.removeFavorite(bookmark.id);
         }
-        
+
         // 重新加载书签列表
         if (searchQuery) {
           // 如果在搜索状态，重新执行搜索
@@ -297,7 +297,7 @@ const BookmarksPage: React.FC = () => {
         } else {
           // 如果在文件夹视图，检查文件夹是否还有书签
           const folderBookmarks = await BookmarkService.getBookmarksByFolder(selectedFolder);
-          
+
           if (folderBookmarks.length === 0) {
             // 如果文件夹已经空了，删除该文件夹
             try {
@@ -305,7 +305,7 @@ const BookmarksPage: React.FC = () => {
               // 重新加载文件夹列表
               const allFolders = await BookmarkService.getAllFolders();
               setFolders(allFolders);
-              
+
               // 选择第一个有书签的文件夹或收藏
               const firstFolderWithBookmarks = allFolders.find(f => f.count > 0);
               if (firstFolderWithBookmarks) {
@@ -314,7 +314,7 @@ const BookmarksPage: React.FC = () => {
                 setSelectedFolder(null);
                 await loadFavoriteBookmarks();
               }
-              
+
               toast.success('空文件夹已自动删除');
             } catch (folderError) {
               console.error('Failed to delete empty folder:', folderError);
@@ -324,11 +324,11 @@ const BookmarksPage: React.FC = () => {
             await loadBookmarksByFolder(selectedFolder);
           }
         }
-        
+
         // 更新文件夹列表以刷新计数
         const allFolders = await BookmarkService.getAllFolders();
         setFolders(allFolders);
-        
+
         toast.success('书签已删除');
       } catch (error) {
         console.error('Failed to delete bookmark:', error);
@@ -350,7 +350,7 @@ const BookmarksPage: React.FC = () => {
   const handleToggleFavorite = useCallback(async (bookmark: BookmarkItem) => {
     const isFavorited = FavoriteService.toggleFavorite(bookmark.id);
     toast.success(isFavorited ? '已添加到收藏' : '已取消收藏');
-    
+
     // 如果在收藏视图中，需要刷新列表
     if (!selectedFolder) {
       await loadFavoriteBookmarks();
@@ -363,7 +363,7 @@ const BookmarksPage: React.FC = () => {
       try {
         // 如果目标是收藏，只添加到收藏而不移动
         if (targetFolderId === null) {
-          const bookmark = bookmarks.find(b => b.id === bookmarkId) || 
+          const bookmark = bookmarks.find(b => b.id === bookmarkId) ||
                          searchResults.find(b => b.id === bookmarkId);
           if (bookmark) {
             const isFavorited = FavoriteService.toggleFavorite(bookmarkId);
@@ -376,21 +376,21 @@ const BookmarksPage: React.FC = () => {
 
         // 先清除拖动状态
         setDragOverFolder(null);
-        
+
         // 移动书签到新文件夹
         await chrome.bookmarks.move(bookmarkId, { parentId: targetFolderId });
-        
+
         // 刷新当前文件夹的书签列表
         if (selectedFolder) {
           await loadBookmarksByFolder(selectedFolder);
         } else {
           await loadFavoriteBookmarks();
         }
-        
+
         // 刷新文件夹列表以更新计数
         const allFolders = await BookmarkService.getAllFolders();
         setFolders(allFolders);
-        
+
         toast.success('书签已移动');
       } catch (error) {
         console.error('Failed to move bookmark:', error);
@@ -411,7 +411,7 @@ const BookmarksPage: React.FC = () => {
               <Input
                 ref={searchInputRef}
                 type="text"
-                placeholder="搜索书签或输入关键词...（/ 或 ⌘K 聚焦）"
+                placeholder="/ 或 ⌘ + K 聚焦"
                 value={searchQuery}
                 onChange={(e) => handleSearch(e.target.value)}
                 className="pl-12 pr-12 h-12 text-base rounded-2xl border-border/70 bg-card shadow-sm focus-visible:shadow-md focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary/50 transition-all"
@@ -420,7 +420,7 @@ const BookmarksPage: React.FC = () => {
                   if (e.nativeEvent.isComposing || e.key === 'Process') {
                     return;
                   }
-                  
+
                   // 有搜索结果时，上下键选择、回车打开选中的书签
                   if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && searchQuery && displayBookmarks.length > 0) {
                     e.preventDefault();
@@ -433,7 +433,7 @@ const BookmarksPage: React.FC = () => {
                     });
                     return;
                   }
-                  
+
                   if (e.key === 'Enter') {
                     // 选中了搜索结果则直接打开，否则走网址直开/网页搜索
                     const selected = searchQuery && selectedIndex >= 0 ? displayBookmarks[selectedIndex] : null;
@@ -541,7 +541,7 @@ const BookmarksPage: React.FC = () => {
       <div className="flex-1 overflow-y-auto relative scrollbar-hide">
         {/* 顶部渐变遮罩 */}
         <div className="sticky top-0 h-6 bg-gradient-to-b from-background to-transparent pointer-events-none z-10" />
-        
+
         <div className="container mx-auto px-6 pb-6 max-w-7xl">
           {/* 书签内容 */}
           {isLoading ? (
@@ -550,7 +550,7 @@ const BookmarksPage: React.FC = () => {
             </div>
           ) : searchQuery && displayBookmarks.length > 0 ? (
             // 搜索结果视图
-            <div 
+            <div
               key="search-results"
               className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-x-4 gap-y-8 animate-in fade-in duration-700"
             >
@@ -589,7 +589,7 @@ const BookmarksPage: React.FC = () => {
                       </div>
                     </div>
                   )}
-                  
+
                   {/* 该分组的书签 */}
                   <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-x-4 gap-y-8">
                     {group.bookmarks.map((bookmark) => (
@@ -646,7 +646,7 @@ const BookmarksPage: React.FC = () => {
           )}
         </div>
       </div>
-      
+
       {/* 编辑书签对话框 */}
       <EditBookmarkDialog
         bookmark={editingBookmark}
