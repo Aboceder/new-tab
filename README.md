@@ -1,65 +1,125 @@
-# 起始页 · Chrome 新标签页扩展
+# New Tab — Bookmarks Start Page
 
-一个替换 Chrome 新标签页的个人书签启动器，基于 React + TypeScript + shadcn/ui 构建。
+English | [简体中文](./README.zh-CN.md)
 
-## 功能
+A Chrome new tab replacement built with React, TypeScript, and shadcn/ui. It turns the new tab into a personal bookmark launcher: bookmark tiles grouped by folder, fast keyboard search, and customizable themes.
 
-### 书签管理
-- 读取 Chrome 书签，按文件夹分组展示，图标磁贴式网格布局
-- 全部视图按收藏时间倒序排列
-- 拖拽书签到文件夹标签即可移动分组
-- 右键菜单：喜欢 / 编辑 / 删除
-- 红心收藏夹：常用书签一屏直达
+## Features
 
-### 搜索
-- 搜索框实时匹配本地书签标题和 URL，结果显示所在文件夹路径
-- `/` 或 `Cmd/Ctrl+K` 聚焦搜索框，上下键选择结果、回车打开
-- 输入网址（如 `github.com`）回车直接打开，无需经过搜索引擎
-- 无匹配时回车跳转 Google / 百度搜索
+### Bookmarks
 
-### 图标
-- 扩展环境直接使用 Chrome 内置 favicon 库（与书签管理器同源），零网络请求
-- 浏览器开发环境回退到 Cloudflare Worker 图标服务
+- Reads Chrome bookmarks and groups them by folder as an icon-tile grid.
+- The **All** view sorts bookmarks by most recently added.
+- Drag a bookmark onto a folder tab to move it between folders.
+- Context menu on each tile: favorite, edit, delete.
+- **Favorites** folder for one-screen access to frequently used bookmarks.
+- Selected folder tab is remembered per tab session (`sessionStorage`), so returning from a bookmark restores the view while a new tab starts at Favorites.
 
-### 外观
-- 浅色 / 深色 / 跟随系统三种模式
-- 主题色自定义（预设色板 + 取色器）
+### Search
 
-## 技术栈
+- The search box matches local bookmark titles and URLs in real time and shows each result's folder path.
+- `/` or `Cmd/Ctrl+K` focuses the search box; arrow keys move through results and `Enter` opens the selected one.
+- Typing a URL (for example `github.com`) and pressing `Enter` opens it directly without going through a search engine.
+- With no bookmark match, `Enter` searches Google or Baidu; the engine toggle sits inside the search box and persists.
+
+### Icons
+
+- In the extension, icons come from Chrome's built-in `_favicon` library (the same source as the bookmark manager) with zero network requests.
+- In browser development mode, icons fall back to a Cloudflare Worker favicon service.
+- When a site has no icon, a letter avatar is generated from the domain.
+
+### Appearance
+
+- Light, dark, and system modes.
+- Custom primary color from a preset palette or the color picker.
+- Optional Splash Cursor fluid effect behind the cursor, with a master switch and tunable simulation parameters (dissipation, curl, splat radius/force, resolution, pressure, color update speed, rainbow mode).
+
+### Settings
+
+- Dedicated settings page reachable from the corner entry, covering appearance mode, primary color, and Splash Cursor parameters, with reset-to-default support.
+
+## Tech stack
 
 - React 19 + TypeScript
 - Vite 7
 - Tailwind CSS 4 + shadcn/ui (Radix UI)
-- Lucide 图标
+- React Router
+- Lucide icons
 - Chrome Extensions Manifest V3
 
-## 开发
+## Getting started
+
+Requirements: Node.js and pnpm.
 
 ```bash
 pnpm install
-pnpm dev        # 浏览器预览（http://localhost:5173）
-pnpm build      # 构建扩展，产物在 dist/（含 manifest.json）
+pnpm dev        # Browser preview at http://localhost:5173
+pnpm build      # Build the extension into dist/ (manifest.json included)
 pnpm lint       # ESLint
+pnpm preview    # Preview the production build
 ```
 
-## 安装到 Chrome
+`pnpm build` compiles TypeScript, builds the React app, and copies `manifest.json` into `dist/` automatically.
 
-1. 运行 `pnpm build`
-2. 打开 `chrome://extensions/`，开启右上角"开发者模式"
-3. 点击"加载已解压的扩展程序"，选择项目的 `dist` 目录
-4. 打开新标签页即可使用
+## Install in Chrome
 
-> 注意：修改 `manifest.json`（如权限变更）后，必须重新构建并在
-> `chrome://extensions` 点击扩展的刷新按钮才会生效，仅刷新页面不够。
+1. Run `pnpm build`.
+2. Open `chrome://extensions/` and enable **Developer mode**.
+3. Click **Load unpacked** and select the project's `dist` directory.
+4. Open a new tab to use it.
 
-## 权限说明
+> Note: after changing `manifest.json` (for example permissions), rebuild and click the reload button for the extension on `chrome://extensions`. Refreshing the page alone is not enough.
 
-| 权限 | 用途 |
-|---|---|
-| `bookmarks` | 读取、编辑、移动、删除书签 |
-| `favicon` | 通过 Chrome 内置 `_favicon` API 显示网站图标 |
-| `host_permissions` | 图标服务回退等网络访问 |
+### Build output and notes
 
-## 许可证
+- `pnpm build` runs `tsc -b` and `vite build`; the Vite plugin copies `manifest.json` into `dist/`, so `dist/` is a self-contained unpacked extension.
+- Keep the icon files referenced by `manifest.json` in `public/` so they are copied into `dist/`.
+- Any Chrome API or capability beyond the defaults requires adding the matching permission to `manifest.json`.
+- Production builds are minified and ready for distribution.
 
-MIT
+### Publishing to the Chrome Web Store
+
+1. Zip the contents of `dist/`.
+2. Open the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/developer/dashboard).
+3. Upload the zip and fill in the listing details.
+
+## Permissions
+
+| Permission | Purpose |
+| --- | --- |
+| `bookmarks` | Read, edit, move, and delete bookmarks |
+| `favicon` | Display site icons through Chrome's built-in `_favicon` API |
+| `host_permissions` | Network access for the favicon service fallback |
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `/` | Focus the search box (when not typing in an input) |
+| `Cmd/Ctrl + K` | Focus the search box |
+| `↑` / `↓` | Move through search results |
+| `Enter` | Open the selected bookmark, or open the typed URL / search |
+| `Esc` | Clear the search |
+
+## Project structure
+
+```
+manifest.json            Extension manifest (MV3, overrides newtab)
+index.html               Entry HTML
+vite.config.ts           Vite configuration (copies manifest.json to dist/)
+src/
+  main.tsx               React entry
+  App.tsx                Routes (bookmarks / settings)
+  pages/
+    BookmarksPage.tsx    Bookmark grid, folder tabs, search
+    SettingsPage.tsx     Appearance and Splash Cursor settings
+  components/            Layout, bookmark tile, edit dialog, favicon, Splash Cursor, UI primitives
+  services/              Bookmark, favorite, and favicon services
+  lib/                   Theme helpers, Splash Cursor settings, toast, utils
+  types/                 Chrome bookmark and API typings
+public/                  Static assets copied to dist/
+```
+
+## License
+
+[MIT](./LICENSE)
