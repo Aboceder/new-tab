@@ -1,20 +1,23 @@
+import { STORAGE_KEYS } from '@/lib/storage';
+
 export type ThemeMode = 'light' | 'dark' | 'system';
 
-const MODE_KEY = 'theme-mode';
-const COLOR_KEY = 'theme-primary-hue';
-
 export function getThemeMode(): ThemeMode {
-  const saved = localStorage.getItem(MODE_KEY);
+  const saved = localStorage.getItem(STORAGE_KEYS.themeMode);
   return saved === 'light' || saved === 'dark' ? saved : 'system';
 }
 
 export function applyThemeMode(mode: ThemeMode) {
-  localStorage.setItem(MODE_KEY, mode);
+  localStorage.setItem(STORAGE_KEYS.themeMode, mode);
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.classList.toggle(
     'dark',
     mode === 'dark' || (mode === 'system' && prefersDark)
   );
+}
+
+export function getPrimaryColor(): string {
+  return localStorage.getItem(STORAGE_KEYS.themePrimaryColor) ?? '';
 }
 
 export function applyPrimaryColor(color: string) {
@@ -24,17 +27,18 @@ export function applyPrimaryColor(color: string) {
   root.style.setProperty('--primary-foreground', '#ffffff');
 
   // 更新 dark 模式颜色
-  const darkModeStyles = document.querySelector('style#theme-colors') || document.createElement('style');
-  darkModeStyles.id = 'theme-colors';
+  let darkModeStyles = document.querySelector<HTMLStyleElement>('style#theme-colors');
+  if (!darkModeStyles) {
+    darkModeStyles = document.createElement('style');
+    darkModeStyles.id = 'theme-colors';
+    document.head.appendChild(darkModeStyles);
+  }
   darkModeStyles.textContent = `
     .dark {
       --primary: ${color};
       --primary-foreground: #000000;
     }
   `;
-  if (!document.querySelector('style#theme-colors')) {
-    document.head.appendChild(darkModeStyles);
-  }
 
-  localStorage.setItem(COLOR_KEY, color);
+  localStorage.setItem(STORAGE_KEYS.themePrimaryColor, color);
 }

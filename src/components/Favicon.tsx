@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Bookmark } from 'lucide-react';
 import FaviconService from '@/services/faviconService';
 import { cn } from '@/lib/utils';
@@ -10,44 +10,11 @@ interface FaviconProps {
 }
 
 const Favicon: React.FC<FaviconProps> = ({ url, className = "h-8 w-8", fallbackClassName }) => {
-  const [src, setSrc] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const src = useMemo(() => FaviconService.getFavicon(url), [url]);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const failed = failedUrl === url;
 
-  useEffect(() => {
-    let mounted = true;
-
-    const loadFavicon = async () => {
-      try {
-        setLoading(true);
-        setError(false);
-        const favicon = await FaviconService.getFavicon(url);
-        if (mounted) {
-          setSrc(favicon);
-          setLoading(false);
-        }
-      } catch {
-        if (mounted) {
-          setError(true);
-          setLoading(false);
-        }
-      }
-    };
-
-    loadFavicon();
-
-    return () => {
-      mounted = false;
-    };
-  }, [url]);
-
-  if (loading) {
-    return (
-      <div className={cn(className, "rounded bg-muted animate-pulse")} />
-    );
-  }
-
-  if (error || !src) {
+  if (failed || !src) {
     return (
       <Bookmark className={cn(fallbackClassName || className, "text-muted-foreground")} />
     );
@@ -58,7 +25,7 @@ const Favicon: React.FC<FaviconProps> = ({ url, className = "h-8 w-8", fallbackC
       src={src}
       alt=""
       className={cn(className, "rounded")}
-      onError={() => setError(true)}
+      onError={() => setFailedUrl(url)}
     />
   );
 };

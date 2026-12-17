@@ -32,18 +32,16 @@ A Chrome new tab replacement built with React, TypeScript, and shadcn/ui. It tur
 
 - Light, dark, and system modes.
 - Custom primary color from a preset palette or the color picker.
-- Optional Splash Cursor fluid effect behind the cursor, with a master switch and tunable simulation parameters (dissipation, curl, splat radius/force, resolution, pressure, color update speed, rainbow mode).
 
 ### Settings
 
-- Dedicated settings page reachable from the corner entry, covering appearance mode, primary color, and Splash Cursor parameters, with reset-to-default support.
+- Dedicated settings page reachable from the corner entry, covering appearance mode and primary color.
 
 ## Tech stack
 
 - React 19 + TypeScript
 - Vite 7
 - Tailwind CSS 4 + shadcn/ui (Radix UI)
-- React Router
 - Lucide icons
 - Chrome Extensions Manifest V3
 
@@ -109,13 +107,18 @@ index.html               Entry HTML
 vite.config.ts           Vite configuration (copies manifest.json to dist/)
 src/
   main.tsx               React entry
-  App.tsx                Routes (bookmarks / settings)
+  App.tsx                Page switching (bookmarks / settings, hash-based)
   pages/
-    BookmarksPage.tsx    Bookmark grid, folder tabs, search
-    SettingsPage.tsx     Appearance and Splash Cursor settings
-  components/            Layout, bookmark tile, edit dialog, favicon, Splash Cursor, UI primitives
-  services/              Bookmark, favorite, and favicon services
-  lib/                   Theme helpers, Splash Cursor settings, toast, utils
+    BookmarksPage.tsx    Bookmarks page state and data orchestration
+    SettingsPage.tsx     Appearance and theme settings
+  components/
+    bookmarks/           Search bar, folder tabs, bookmark grid, empty state
+    settings/            Collapsible settings card
+    ui/                  shadcn/ui primitives
+    ...                  Layout, bookmark tile, edit dialog, favicon, etc.
+  hooks/                 Custom hooks such as favorites state
+  services/              Bookmark, favorite, and favicon services (with dev mock data)
+  lib/                   Theme, search, storage keys, toast, utils
   types/                 Chrome bookmark and API typings
 public/                  Static assets copied to dist/
 ```

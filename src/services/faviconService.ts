@@ -57,12 +57,12 @@ class FaviconService {
     return `${this.WORKER_API}?url=${encodeURIComponent(`https://${domain}`)}`;
   }
 
-  // 获取favicon
-  public static async getFavicon(url: string): Promise<string> {
+  // 获取 favicon（无效网址回退到域名首字母图标）
+  public static getFavicon(url: string, size: number = 64): string {
     if (!this.getDomain(url)) {
       return this.generateDefaultIcon(url);
     }
-    return this.getFaviconUrlSync(url, 64);
+    return this.getFaviconUrlSync(url, size);
   }
 }
 

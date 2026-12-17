@@ -9,11 +9,11 @@ import {
 import { cn } from '@/lib/utils';
 import Favicon from '@/components/Favicon';
 import FaviconService from '@/services/faviconService';
-import { FavoriteService } from '@/services/favoriteService';
 import type { BookmarkItem } from '@/types/chrome-bookmarks';
 
 interface BookmarkCardProps {
   bookmark: BookmarkItem;
+  isFavorite: boolean;
   onEdit: (bookmark: BookmarkItem) => void;
   onDelete: (bookmark: BookmarkItem) => void;
   onToggleFavorite: (bookmark: BookmarkItem) => void;
@@ -28,9 +28,18 @@ interface BookmarkCardProps {
   showFolderPath?: boolean;
 }
 
+function getHostname(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
+  }
+}
+
 // 使用 React.memo 优化性能，只有 props 改变时才重新渲染
 const BookmarkCard = React.memo<BookmarkCardProps>(({
   bookmark,
+  isFavorite,
   onEdit,
   onDelete,
   onToggleFavorite,
@@ -42,13 +51,11 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
   highlighted = false,
   showFolderPath = false
 }) => {
-  const isFavorite = FavoriteService.isFavorite(bookmark.id);
-  
   const handleDragStart = (e: React.DragEvent) => {
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('bookmarkId', bookmark.id);
     e.dataTransfer.setData('bookmarkData', JSON.stringify(bookmark));
-    
+
     // 创建自定义拖动图像
     const dragImage = document.createElement('div');
     dragImage.style.cssText = `
@@ -66,7 +73,7 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
       max-width: 200px;
       z-index: 1000;
     `;
-    
+
     // 创建favicon图标
     const favicon = document.createElement('img');
     favicon.src = FaviconService.getFaviconUrlSync(bookmark.url, 16);
@@ -74,7 +81,7 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
     favicon.onerror = () => {
       favicon.style.display = 'none';
     };
-    
+
     // 创建标题文本
     const title = document.createElement('span');
     title.textContent = bookmark.title;
@@ -85,26 +92,26 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
       overflow: hidden;
       text-overflow: ellipsis;
     `;
-    
+
     dragImage.appendChild(favicon);
     dragImage.appendChild(title);
     document.body.appendChild(dragImage);
-    
+
     // 设置拖动图像
     e.dataTransfer.setDragImage(dragImage, 0, 0);
-    
+
     // 清理临时元素
     setTimeout(() => {
       document.body.removeChild(dragImage);
     }, 0);
-    
+
     onDragStart?.(bookmark);
   };
-  
+
   const handleDragEnd = () => {
     onDragEnd?.();
   };
-  
+
   return (
     <ContextMenu>
       <ContextMenuTrigger>
@@ -119,7 +126,7 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
           draggable={draggable}
           onDragStart={draggable ? handleDragStart : undefined}
           onDragEnd={draggable ? handleDragEnd : undefined}
-          title={`${bookmark.title}\n${new URL(bookmark.url).hostname}`}
+          title={`${bookmark.title}\n${getHostname(bookmark.url)}`}
         >
           <div
             className={cn(
@@ -150,11 +157,11 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
           onClick={() => onToggleFavorite(bookmark)}
           className="gap-2"
         >
-          <Heart 
+          <Heart
             className={cn(
               "h-4 w-4",
               isFavorite && "fill-current text-red-500"
-            )} 
+            )}
           />
           {isFavorite ? '取消喜欢' : '喜欢'}
         </ContextMenuItem>
@@ -176,17 +183,22 @@ const BookmarkCard = React.memo<BookmarkCardProps>(({
     </ContextMenu>
   );
 }, (prevProps, nextProps) => {
-  // 自定义比较函数，只有这些属性改变时才重新渲染
   return (
     prevProps.bookmark.id === nextProps.bookmark.id &&
     prevProps.bookmark.title === nextProps.bookmark.title &&
     prevProps.bookmark.url === nextProps.bookmark.url &&
+    prevProps.bookmark.path?.join('/') === nextProps.bookmark.path?.join('/') &&
+    prevProps.isFavorite === nextProps.isFavorite &&
     prevProps.isDragging === nextProps.isDragging &&
     prevProps.draggable === nextProps.draggable &&
     prevProps.highlighted === nextProps.highlighted &&
     prevProps.showFolderPath === nextProps.showFolderPath &&
-    // 检查是否收藏状态改变
-    FavoriteService.isFavorite(prevProps.bookmark.id) === FavoriteService.isFavorite(nextProps.bookmark.id)
+    prevProps.onEdit === nextProps.onEdit &&
+    prevProps.onDelete === nextProps.onDelete &&
+    prevProps.onToggleFavorite === nextProps.onToggleFavorite &&
+    prevProps.onClick === nextProps.onClick &&
+    prevProps.onDragStart === nextProps.onDragStart &&
+    prevProps.onDragEnd === nextProps.onDragEnd
   );
 });
 

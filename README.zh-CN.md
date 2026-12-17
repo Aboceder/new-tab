@@ -32,18 +32,16 @@
 
 - 浅色 / 深色 / 跟随系统三种模式。
 - 主题色自定义：预设色板 + 取色器。
-- 可选的 Splash Cursor 鼠标流体特效，支持总开关与模拟参数调节（消散速度、漩涡强度、溅射半径与力度、分辨率、压力、颜色刷新速度、彩虹模式等）。
 
 ### 设置页
 
-- 右下角入口进入设置页，包含外观模式、主题色与鼠标流体特效配置，支持恢复默认。
+- 右下角入口进入设置页，包含外观模式与主题色配置。
 
 ## 技术栈
 
 - React 19 + TypeScript
 - Vite 7
 - Tailwind CSS 4 + shadcn/ui (Radix UI)
-- React Router
 - Lucide 图标
 - Chrome Extensions Manifest V3
 
@@ -109,13 +107,18 @@ index.html               入口 HTML
 vite.config.ts           Vite 配置（把 manifest.json 复制到 dist/）
 src/
   main.tsx               React 入口
-  App.tsx                路由（书签页 / 设置页）
+  App.tsx                页面切换（书签页 / 设置页，基于 hash）
   pages/
-    BookmarksPage.tsx    书签网格、文件夹标签、搜索
-    SettingsPage.tsx     外观与鼠标流体特效设置
-  components/            布局、书签磁贴、编辑对话框、图标、Splash Cursor、UI 基础组件
-  services/              书签、收藏、图标服务
-  lib/                   主题、Splash Cursor 配置、toast、工具函数
+    BookmarksPage.tsx    书签页状态与数据编排
+    SettingsPage.tsx     外观与主题设置
+  components/
+    bookmarks/           搜索栏、文件夹标签、书签网格、空状态
+    settings/            设置页折叠卡片
+    ui/                  shadcn/ui 基础组件
+    ...                  布局、书签磁贴、编辑对话框、图标等
+  hooks/                 收藏状态等自定义 hooks
+  services/              书签、收藏、图标服务（含开发模拟数据）
+  lib/                   主题、搜索、存储 key、toast、工具函数
   types/                 Chrome 书签与 API 类型定义
 public/                  复制到 dist/ 的静态资源
 ```

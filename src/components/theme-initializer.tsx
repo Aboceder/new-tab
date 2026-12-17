@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { applyPrimaryColor, applyThemeMode, getThemeMode } from '@/lib/theme';
+import { applyPrimaryColor, applyThemeMode, getPrimaryColor, getThemeMode } from '@/lib/theme';
 
 export function ThemeInitializer() {
   useEffect(() => {
@@ -7,8 +7,8 @@ export function ThemeInitializer() {
     applyThemeMode(getThemeMode());
 
     // 恢复主题色
-    const savedColor = localStorage.getItem('theme-primary-hue');
-    if (savedColor !== null) {
+    const savedColor = getPrimaryColor();
+    if (savedColor) {
       applyPrimaryColor(savedColor);
     }
 
